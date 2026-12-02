@@ -4033,7 +4033,7 @@ class MainWindow(QMainWindow):
 
     def _after_fix(self, g, lp):
         self.progress.hide()
-        self.btn_install.setEnabled(True)
+        self.btn_setup_assistant.setEnabled(True)
         preset = PRESETS.get(g.get("preset", "dx11"), {})
         if preset.get("note"):
             self.setup_out.append(f"\n💡 {preset['note']}")
