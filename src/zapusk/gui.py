@@ -3764,6 +3764,10 @@ class MainWindow(QMainWindow):
         row.addWidget(self.btn_setup_assistant)
         row.addStretch(1)
         sl.addLayout(row)
+        self.progress = QProgressBar()
+        self.progress.setRange(0, 0)
+        self.progress.hide()
+        sl.addWidget(self.progress)
         self.setup_out = QTextEdit()
         self.setup_out.setReadOnly(True)
         self.setup_out.setPlainText(
@@ -3989,7 +3993,7 @@ class MainWindow(QMainWindow):
         self.nav.setCurrentRow(3)
         self.setup_out.setPlainText(f"Чиним / Fixing '{g['name']}'… лог / log: {lp}\n")
         self.progress.show()
-        self.btn_install.setEnabled(False)
+        self.btn_setup_assistant.setEnabled(False)
         from zapusk.core.deps import fix_game
 
         def job():
