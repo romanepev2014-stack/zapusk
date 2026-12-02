@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Manual, transparent system package setup helper for the GUI."""
 
-import platform
 import shutil
 import subprocess
 
@@ -15,6 +14,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from PySide6.QtCore import Qt, QTimer
 
 from zapusk.core import distro
 
@@ -161,8 +161,7 @@ class SetupAssistantDialog(QDialog):
                 line = QHBoxLayout()
                 label = QLabel(f"{index}.  {command}")
                 label.setTextInteractionFlags(
-                    label.textInteractionFlags()
-                    | label.textInteractionFlags().TextSelectableByMouse
+                    label.textInteractionFlags() | Qt.TextSelectableByMouse
                 )
                 label.setWordWrap(True)
                 copy = QPushButton("Копировать")
@@ -183,8 +182,6 @@ class SetupAssistantDialog(QDialog):
         button.setText("Скопировано ✓")
         button.setEnabled(False)
         # Restore the button on the next UI event-loop turn without a timer.
-        from PySide6.QtCore import QTimer
-
         QTimer.singleShot(1200, lambda: (
             button.setText(old_text), button.setEnabled(True)
         ))
