@@ -34,6 +34,7 @@ def _installed(pm: str, package: str) -> bool:
         "apk": ["apk", "info", "-e", package],
         "xbps": ["xbps-query", "-p", "pkgver", package],
         "pkg": ["pkg", "info", "-e", package],
+        "emerge": ["qlist", "-IC", package],
     }
     command = queries.get(pm)
     if not command or not shutil.which(command[0]):
@@ -59,7 +60,11 @@ def _commands(pm: str, packages: list[str]) -> list[str]:
     commands = {
         # Avoid partial upgrades on Arch: refresh, upgrade and install together.
         "pacman": [f"sudo pacman -Syu --needed {joined}"],
-        "apt": ["sudo apt update", f"sudo apt install {joined}"],
+        "apt": [
+            "sudo dpkg --add-architecture i386",
+            "sudo apt update",
+            f"sudo apt install {joined}",
+        ],
         "dnf": [f"sudo dnf install {joined}"],
         "zypper": ["sudo zypper refresh", f"sudo zypper install {joined}"],
         "apk": ["sudo apk update", f"sudo apk add {joined}"],
