@@ -9,7 +9,6 @@ import subprocess
 import slint
 
 from zapusk.core import library
-from zapusk.core.deps import fix_game
 from zapusk.core.presets import PRESETS
 from zapusk.core.runner import launch
 from zapusk.core.prefix import prefix_path
@@ -36,6 +35,8 @@ def _save_config(values):
 
 
 def _prepare_game(game):
+    from zapusk.core.deps import fix_game
+
     preset = PRESETS.get(game.get("preset"), PRESETS["dx11"])
     prefix = prefix_path(game["slug"], game.get("shared_prefix", False))
     log = LOGS_DIR / f"{game['slug']}.log"
