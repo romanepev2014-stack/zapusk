@@ -1,14 +1,14 @@
 [project]
 name = "zapusk"
 version = "3.2.0"
-description = "Cyberpunk launcher for Windows games on Linux (Wine + DXVK + VKD3D)"
+description = "Lightweight Slint game launcher for Linux and FreeBSD"
 readme = "README.md"
 authors = [
     { name = "romanepev", email = "romanepev2014@gmail.com" }
 ]
 requires-python = ">=3.13"
 dependencies = [
-    "pyside6>=6.12.0",
+    "slint>=1.19.1b1",
 ]
 
 [dependency-groups]
@@ -29,6 +29,4 @@ build-backend = "uv_build"
 target-version = "py313"
 
 [tool.ruff.lint]
-# Keep CI deterministic: use the stable core rules instead of every new rule
-# that a future Ruff release may add to its defaults.
 select = ["E4", "E7", "E9", "F"]
