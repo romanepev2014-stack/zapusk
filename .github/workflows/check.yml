@@ -25,8 +25,9 @@ jobs:
 
       - name: Validate Slint UI
         run: |
-          uv pip install --system 'slint>=1.19.1b1'
-          python -c "import slint; slint.load_file('src/zapusk/ui.slint')"
+          uv venv
+          uv pip install --python .venv/bin/python 'slint>=1.19.1b1'
+          .venv/bin/python -c "import slint; slint.load_file('src/zapusk/ui.slint')"
 
       - name: Run Ruff linter
         run: uvx ruff check .
