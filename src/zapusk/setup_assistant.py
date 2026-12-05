@@ -150,8 +150,10 @@ class SetupAssistantDialog(QDialog):
         )
 
         for package, ok in states:
-            row = QLabel(f"{'✓' if ok else '○'}  {package}  "
-                         f"{'Установлен' if ok else 'Не установлен'}")
+            row = QLabel(
+                f"{'✓' if ok else '○'}  {package}  "
+                f"{'Установлен' if ok else 'Не установлен'}"
+            )
             row.setWordWrap(True)
             self.rows_layout.addWidget(row)
 
@@ -171,8 +173,9 @@ class SetupAssistantDialog(QDialog):
                 label.setWordWrap(True)
                 copy = QPushButton("Копировать")
                 copy.clicked.connect(
-                    lambda checked=False, value=command, button=copy:
-                    self._copy(value, button)
+                    lambda checked=False, value=command, button=copy: self._copy(
+                        value, button
+                    )
                 )
                 line.addWidget(label, 1)
                 line.addWidget(copy)
@@ -187,6 +190,6 @@ class SetupAssistantDialog(QDialog):
         button.setText("Скопировано ✓")
         button.setEnabled(False)
         # Restore the button on the next UI event-loop turn without a timer.
-        QTimer.singleShot(1200, lambda: (
-            button.setText(old_text), button.setEnabled(True)
-        ))
+        QTimer.singleShot(
+            1200, lambda: (button.setText(old_text), button.setEnabled(True))
+        )
