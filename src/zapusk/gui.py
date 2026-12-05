@@ -3758,13 +3758,10 @@ class MainWindow(QMainWindow):
         sd.setObjectName("muted")
         sl.addWidget(sd)
         row = QHBoxLayout()
-        self.btn_install = QPushButton("🔧 " + _("Install all"))
-        self.btn_install.setObjectName("good")
-        self.btn_install.clicked.connect(self.auto_install)
-        btn_check = QPushButton("🔎 " + _("Check system"))
-        btn_check.clicked.connect(lambda: self.run_doctor(silent=False))
-        row.addWidget(self.btn_install)
-        row.addWidget(btn_check)
+        self.btn_setup_assistant = QPushButton("🧰 Открыть помощник настройки")
+        self.btn_setup_assistant.setObjectName("good")
+        self.btn_setup_assistant.clicked.connect(self.open_setup_assistant)
+        row.addWidget(self.btn_setup_assistant)
         row.addStretch(1)
         sl.addLayout(row)
         self.progress = QProgressBar()
@@ -3773,40 +3770,19 @@ class MainWindow(QMainWindow):
         sl.addWidget(self.progress)
         self.setup_out = QTextEdit()
         self.setup_out.setReadOnly(True)
+        self.setup_out.setPlainText(
+            "Проверка пакетов выполняется через системный пакетный менеджер.\n"
+            "Zapusk покажет отсутствующие компоненты и команды для терминала.\n"
+            "Никакие системные пакеты не устанавливаются автоматически."
+        )
         sl.addWidget(self.setup_out, 1)
         self.stack.addWidget(p)
 
-    def auto_install(self):
-        if not INSTALL_SCRIPT.exists():
-            QMessageBox.warning(
-                self, "Zapusk", f"Не найден / Not found:\n{INSTALL_SCRIPT}"
-            )
-            return
-        self.setup_out.setPlainText(
-            "Устанавливаю системный стек / Installing…\nВведи пароль / Enter password when asked.\n"
-        )
-        self.progress.show()
-        self.btn_install.setEnabled(False)
-        self._inst = AutoInstallThread()
-        self._inst.line.connect(lambda s: self.setup_out.append(s))
-        self._inst.done.connect(self._after_install)
-        self._inst.start()
+    def open_setup_assistant(self):
+        from zapusk.setup_assistant import SetupAssistantDialog
 
-    def _after_install(self, code):
-        self.progress.hide()
-        self.btn_install.setEnabled(True)
-        self.setup_out.append(
-            f"\n{'✅' if code == 0 else '⚠'} Готово / Done (code {code}). Перезагрузись / Reboot, затем «Проверить систему»."
-        )
-        self.run_doctor(silent=True)
-
-    def run_doctor(self, silent=False):
-        from zapusk.core.system import doctor
-
-        if not silent:
-            self.setup_out.setPlainText("Проверяю / Checking…")
-        QApplication.processEvents()
-        self.setup_out.setPlainText(doctor())
+        dialog = SetupAssistantDialog(self)
+        dialog.exec()
 
     def self_update(self):
         """EN: check and self-update Zapusk. RU: проверить и установить обновление."""
@@ -4017,7 +3993,7 @@ class MainWindow(QMainWindow):
         self.nav.setCurrentRow(3)
         self.setup_out.setPlainText(f"Чиним / Fixing '{g['name']}'… лог / log: {lp}\n")
         self.progress.show()
-        self.btn_install.setEnabled(False)
+        self.btn_setup_assistant.setEnabled(False)
         from zapusk.core.deps import fix_game
 
         def job():
@@ -4057,7 +4033,7 @@ class MainWindow(QMainWindow):
 
     def _after_fix(self, g, lp):
         self.progress.hide()
-        self.btn_install.setEnabled(True)
+        self.btn_setup_assistant.setEnabled(True)
         preset = PRESETS.get(g.get("preset", "dx11"), {})
         if preset.get("note"):
             self.setup_out.append(f"\n💡 {preset['note']}")
