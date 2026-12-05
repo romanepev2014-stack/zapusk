@@ -41,7 +41,7 @@ jobs:
         run: uv sync
 
       - name: Validate Slint UI
-        run: uv run python -c "import slint; slint.load_file('src/zapusk/ui.slint')"
+        run: uvx slint-compiler -f python -o /tmp/zapusk_ui.py src/zapusk/ui.slint
 
       - name: Cache Nuitka C-compilation
         uses: actions/cache@v4
