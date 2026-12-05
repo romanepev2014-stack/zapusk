@@ -23,6 +23,11 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
 
+      - name: Validate Slint UI
+        run: |
+          uv pip install --system 'slint>=1.19.1b1'
+          python -c "import slint; slint.load_file('src/zapusk/ui.slint')"
+
       - name: Run Ruff linter
         run: uvx ruff check .
 
