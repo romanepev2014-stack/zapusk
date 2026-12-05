@@ -68,14 +68,14 @@ if ! pacman -Q dxvk >/dev/null 2>&1; then
   else warn "Install yay first / Сначала поставь yay (AUR helper)"; fi
 fi
 
-# EN: user-level Python deps only when not root (GUI already needs PySide6 to run)
-# RU: Python-зависимости ставим от юзера, не от рута (GUI и так требует PySide6)
-if [[ $EUID -ne 0 ]] && ! python3 -c "import PySide6" 2>/dev/null; then
-  info "Python deps / Python-зависимости..."
+# EN: Slint is installed from the project environment, not as a Qt system package.
+# RU: Slint ставится в окружение проекта, отдельный Qt-пакет не нужен.
+if [[ $EUID -ne 0 ]] && ! python3 -c "import slint" 2>/dev/null; then
+  info "Python UI dependency / Зависимость интерфейса Python..."
   if command -v uv >/dev/null 2>&1 && [[ -f "pyproject.toml" ]]; then
-    uv sync 2>/dev/null || warn "uv sync failed"
+    uv sync 2>/dev/null || warn "uv sync failed; run 'uv sync' from the project directory"
   else
-    sudo pacman -S --needed --noconfirm python-pyside6 || warn "Install python-pyside6 manually / Поставь python-pyside6 вручную"
+    warn "Run 'python -m pip install slint' inside your virtual environment / Установи slint в виртуальное окружение"
   fi
 fi
 
