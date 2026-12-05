@@ -23,6 +23,10 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
 
+      - name: Validate Slint UI
+        run: |
+          uvx slint-compiler -f python -o /tmp/zapusk_ui.py src/zapusk/ui.slint
+
       - name: Run Ruff linter
         run: uvx ruff check .
 
