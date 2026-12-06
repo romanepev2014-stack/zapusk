@@ -308,20 +308,9 @@ export component MainWindow inherits Window {
                             color: root.muted;
                             font-size: 12px;
                         }
-                        HorizontalLayout {
-                            spacing: 10px;
-                            Button {
-                                text: "▶  Запустить";
-                                clicked => { root.launch-game(); }
-                            }
-                            Button {
-                                text: "⚙  Подготовить";
-                                clicked => { root.prepare-game(); }
-                            }
-                            Button {
-                                text: "Убрать";
-                                clicked => { root.remove-game(); }
-                            }
+                        Button {
+                            text: "Убрать из библиотеки";
+                            clicked => { root.remove-game(); }
                         }
                         Rectangle { height: 1px; background: root.panel-border; }
                         Text {
