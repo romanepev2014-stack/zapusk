@@ -68,6 +68,12 @@ def run_gui():
             self.game_prefix = ""
             self.steam_appid = ""
             self.browser_open = False
+            self.add_open = False
+            self.dx_choice = "DirectX 11"
+            self.runner_choice = "Wine"
+            self.renderer_choice = "Авто"
+            self.platform_choice = "Windows / EXE"
+            self.install_command = "Нажми «Проверить систему», чтобы получить команды для твоего дистрибутива."
             self.refresh_games()
 
         def refresh_games(self):
@@ -98,9 +104,10 @@ def run_gui():
                     for entry in iterator:
                         try:
                             is_dir = entry.is_dir(follow_symlinks=False)
+                            allowed = (".exe", ".iso", ".pkg", ".chd", ".xex", ".god")
                             is_exe = entry.is_file(
                                 follow_symlinks=True
-                            ) and entry.name.lower().endswith(".exe")
+                            ) and entry.name.lower().endswith(allowed)
                             if is_dir or is_exe:
                                 entries.append(
                                     {
@@ -137,6 +144,42 @@ def run_gui():
                 _save_config({"theme": name})
 
         @slint.callback
+        def open_add(self):
+            self.add_open = True
+            self.status = "Выбери тип игры, DirectX и способ запуска."
+            self._load_browser_directory(pathlib.Path(self.browser_path).expanduser())
+
+        @slint.callback
+        def close_add(self):
+            self.add_open = False
+
+        @slint.callback
+        def inspect_system(self):
+            from zapusk.core.system import install_suggestions
+            platform_map = {
+                "Windows / EXE": "windows",
+                "PlayStation 3": "ps3",
+                "PlayStation 4": "ps4",
+                "Xbox 360": "x360",
+                "Xbox Series X|S": "xbox_series",
+            }
+            host, commands, notes = install_suggestions(
+                self.runner_choice, self.renderer_choice,
+                platform_map.get(self.platform_choice, "windows"),
+            )
+            lines = [
+                f"Система: {host['system']} · {host['distro']}",
+                f"Пакетный менеджер: {host['manager'] or 'не распознан'}",
+                "Найдено: " + ", ".join(
+                    name for name, ok in host["found"].items() if ok
+                ),
+            ]
+            lines.extend(commands or ["Дополнительные команды установки не требуются или не найдены."])
+            lines.extend(notes)
+            self.install_command = "\\n".join(lines)
+            self.status = "Проверка завершена. Команды показаны в окне добавления."
+
+        @slint.callback
         def browse_exe(self):
             self.browser_open = True
             self._load_browser_directory(pathlib.Path(self.browser_path).expanduser())
@@ -155,12 +198,12 @@ def run_gui():
             target = pathlib.Path(path)
             if target.is_dir():
                 self._load_browser_directory(target)
-            elif target.is_file() and target.suffix.lower() == ".exe":
+            elif target.is_file() and target.suffix.lower() in (".exe", ".iso", ".pkg", ".chd", ".xex", ".god"):
                 self.game_exe = str(target)
                 if not self.game_name:
                     self.game_name = target.stem
                 self.browser_open = False
-                self.status = f"Выбран EXE: {target.name}"
+                self.status = f"Выбран файл: {target.name}"
 
         @slint.callback
         def browser_close(self):
@@ -172,20 +215,45 @@ def run_gui():
             raw_exe = self.game_exe.strip()
             exe = str(pathlib.Path(raw_exe).expanduser()) if raw_exe else ""
             if not name or not exe:
-                self.status = "Укажи название игры и путь к её EXE."
+                self.status = "Укажи название игры и путь к файлу игры."
+                return
+            platform_map = {
+                "Windows / EXE": ("windows", (".exe",)),
+                "PlayStation 3": ("ps3", (".iso", ".pkg", ".chd")),
+                "PlayStation 4": ("ps4", (".pkg",)),
+                "Xbox 360": ("x360", (".iso", ".xex", ".god")),
+                "Xbox Series X|S": ("xbox_series", ()),
+            }
+            platform_key, extensions = platform_map.get(
+                self.platform_choice, ("windows", (".exe",))
+            )
+            if platform_key == "xbox_series":
+                self.status = "Xbox Series X|S: публичного эмулятора для запуска игр на ПК пока нет."
                 return
             if (
                 not pathlib.Path(exe).is_file()
-                or pathlib.Path(exe).suffix.lower() != ".exe"
+                or pathlib.Path(exe).suffix.lower() not in extensions
             ):
-                self.status = "EXE не найден. Нужен путь к исполняемому файлу уже установленной игры."
+                self.status = "Файл не найден или расширение не подходит выбранной платформе."
+                return
+            if self.runner_choice == "Proton" and platform_key != "windows":
+                self.status = "Proton выбирается только для Windows-игр. Для консолей нужен эмулятор."
+                return
+            if self.dx_choice == "DirectX 12" and self.renderer_choice == "DXVK":
+                self.status = "DirectX 12 использует VKD3D-Proton, а не DXVK. Выбери Авто или VKD3D-Proton."
                 return
             try:
-                game = library.add(name, exe, "dx11")
+                dx_version = int(self.dx_choice.rsplit(" ", 1)[-1])
+                preset = "dx12" if dx_version == 12 else ("old" if dx_version <= 7 else "dx11")
+                game = library.add(name, exe, preset, shared_prefix=False)
                 fields = {
                     "install_once": True,
                     "setup_done": False,
                     "installed_exe": exe,
+                    "dx_version": dx_version,
+                    "runner": self.runner_choice.lower(),
+                    "renderer": self.renderer_choice,
+                    "platform": platform_key,
                 }
                 custom_prefix = self.game_prefix.strip()
                 app_id = self.steam_appid.strip()
@@ -208,6 +276,7 @@ def run_gui():
             self.game_exe = ""
             self.game_prefix = ""
             self.steam_appid = ""
+            self.add_open = False
             self.refresh_games()
             self.status = f"{name} добавлена. Путь сохранён в библиотеке."
 
