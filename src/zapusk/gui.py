@@ -60,7 +60,9 @@ def _prepare_game(game):
             prefix = game_prefix(game)
             wineboot(prefix, str(log))
             if not install_dxvk(prefix, str(log)):
-                raise RuntimeError("Не удалось подготовить DXVK для Xenia в выбранном Wine prefix.")
+                raise RuntimeError(
+                    "Не удалось подготовить DXVK для Xenia в выбранном Wine prefix."
+                )
         elif not consoles.emu_binary(platform_key):
             raise RuntimeError(
                 f"{consoles.PLATFORMS[platform_key]['emu']} не установлен. "
@@ -223,7 +225,8 @@ def run_gui():
                 "Xbox Series X|S": "xbox_series",
             }
             host, commands, notes = install_suggestions(
-                self.runner_choice, self.renderer_choice,
+                self.runner_choice,
+                self.renderer_choice,
                 platform_map.get(self.platform_choice, "windows"),
                 int(self.dx_choice.rsplit(" ", 1)[-1]),
             )
@@ -234,7 +237,10 @@ def run_gui():
                     name for name, ok in host["found"].items() if ok
                 ),
             ]
-            lines.extend(commands or ["Дополнительные команды установки не требуются или не найдены."])
+            lines.extend(
+                commands
+                or ["Дополнительные команды установки не требуются или не найдены."]
+            )
             lines.extend(notes)
             self.install_command = "\n".join(lines)
             self.status = "Проверка завершена. Команды показаны в окне добавления."
