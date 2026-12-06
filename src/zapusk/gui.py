@@ -83,7 +83,7 @@ def _prepare_game(game):
             raise RuntimeError(
                 "Proton не найден. Установи Steam и Proton, затем повтори подготовку."
             )
-        code, output = run(
+        code, _output = run(
             [proton, "run", "wineboot", "-u"],
             env=proton_env(game, prefix),
             log=str(log),
