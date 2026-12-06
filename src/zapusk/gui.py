@@ -225,6 +225,7 @@ def run_gui():
             host, commands, notes = install_suggestions(
                 self.runner_choice, self.renderer_choice,
                 platform_map.get(self.platform_choice, "windows"),
+                int(self.dx_choice.rsplit(" ", 1)[-1]),
             )
             lines = [
                 f"Система: {host['system']} · {host['distro']}",
