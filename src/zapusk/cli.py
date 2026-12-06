@@ -5,7 +5,7 @@ import pathlib
 import sys
 
 from zapusk.core import library, system
-from zapusk.core.prefix import prefix_path
+from zapusk.core.prefix import game_prefix, prefix_path
 from zapusk.core.presets import PRESETS
 from zapusk.core.util import LOGS_DIR, ensure_dirs
 
@@ -56,7 +56,7 @@ def cmd_fix(a):
         print(f"❌ Игра '{a.name}' не найдена. Список: python -m zapusk list")
         return 1
     preset = PRESETS.get(g["preset"], PRESETS["dx11"])
-    prefix = prefix_path(g["slug"], g.get("shared_prefix", False))
+    prefix = game_prefix(g)
     lp = log_path(g)
     print(f"Чиним '{g['name']}' в префиксе {prefix} … (лог: {lp})")
     from zapusk.core.deps import fix_game
