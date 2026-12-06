@@ -229,7 +229,7 @@ def run_gui():
             ]
             lines.extend(commands or ["Дополнительные команды установки не требуются или не найдены."])
             lines.extend(notes)
-            self.install_command = "\\n".join(lines)
+            self.install_command = "\n".join(lines)
             self.status = "Проверка завершена. Команды показаны в окне добавления."
 
         @slint.callback
