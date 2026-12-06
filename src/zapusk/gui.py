@@ -3,6 +3,7 @@
 
 import asyncio
 import json
+import os
 import pathlib
 
 import slint
@@ -85,7 +86,7 @@ def run_gui():
                 if not path.is_dir():
                     raise NotADirectoryError(str(path))
                 entries = []
-                with __import__("os").scandir(path) as iterator:
+                with os.scandir(path) as iterator:
                     for entry in iterator:
                         try:
                             is_dir = entry.is_dir(follow_symlinks=False)
