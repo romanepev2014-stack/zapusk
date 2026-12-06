@@ -2,7 +2,7 @@
 import os
 import pathlib
 
-from zapusk.core.prefix import prefix_path, wine_env
+from zapusk.core.prefix import game_prefix, wine_env
 from zapusk.core.util import LOGS_DIR, run_detached, which
 
 
@@ -89,7 +89,7 @@ def launch(game, extra_env=None, want_pid=False):
             cmd = ["gamemoderun"] + cmd
         p = run_detached(cmd, env=env, cwd=game.get("workdir") or None, log=str(log))
         return (log, p.pid) if want_pid else log
-    prefix = prefix_path(slug, game.get("shared_prefix", False))
+    prefix = game_prefix(game)
     env = build_env(game, prefix, extra_env)
     p = run_detached(cmd, env=env, cwd=game.get("workdir") or None, log=str(log))
     return (log, p.pid) if want_pid else log
