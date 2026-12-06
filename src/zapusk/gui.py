@@ -16,8 +16,14 @@ from zapusk.core.util import DATA_DIR, LOGS_DIR, ensure_dirs
 
 UI_FILE = pathlib.Path(__file__).with_name("ui.slint")
 THEMES = (
-    "Cyber", "Matrix", "Sunset", "Sakura", "Xbox 360",
-    "Windows XP", "Windows 95", "Rust",
+    "Cyber",
+    "Matrix",
+    "Sunset",
+    "Sakura",
+    "Xbox 360",
+    "Windows XP",
+    "Windows 95",
+    "Rust",
 )
 
 
@@ -92,16 +98,22 @@ def run_gui():
                     for entry in iterator:
                         try:
                             is_dir = entry.is_dir(follow_symlinks=False)
-                            is_exe = entry.is_file(follow_symlinks=True) and entry.name.lower().endswith(".exe")
+                            is_exe = entry.is_file(
+                                follow_symlinks=True
+                            ) and entry.name.lower().endswith(".exe")
                             if is_dir or is_exe:
-                                entries.append({
-                                    "name": entry.name,
-                                    "path": entry.path,
-                                    "is_dir": is_dir,
-                                })
+                                entries.append(
+                                    {
+                                        "name": entry.name,
+                                        "path": entry.path,
+                                        "is_dir": is_dir,
+                                    }
+                                )
                         except OSError:
                             continue
-                entries.sort(key=lambda item: (not item["is_dir"], item["name"].casefold()))
+                entries.sort(
+                    key=lambda item: (not item["is_dir"], item["name"].casefold())
+                )
                 self.browser_path = str(path)
                 self.browser_items = slint.ListModel(entries)
                 self.status = f"Папка: {path}  ·  Показаны папки и EXE-файлы."
@@ -113,7 +125,9 @@ def run_gui():
             self.selected_game = name
             game = library.get(name)
             if game:
-                state = "подготовлена" if game.get("setup_done") else "ещё не подготовлена"
+                state = (
+                    "подготовлена" if game.get("setup_done") else "ещё не подготовлена"
+                )
                 self.status = f"{game['name']}: {state}. Путь сохранён в библиотеке."
 
         @slint.callback
@@ -160,7 +174,10 @@ def run_gui():
             if not name or not exe:
                 self.status = "Укажи название игры и путь к её EXE."
                 return
-            if not pathlib.Path(exe).is_file() or pathlib.Path(exe).suffix.lower() != ".exe":
+            if (
+                not pathlib.Path(exe).is_file()
+                or pathlib.Path(exe).suffix.lower() != ".exe"
+            ):
                 self.status = "EXE не найден. Нужен путь к исполняемому файлу уже установленной игры."
                 return
             try:
@@ -173,7 +190,9 @@ def run_gui():
                 custom_prefix = self.game_prefix.strip()
                 app_id = self.steam_appid.strip()
                 if custom_prefix:
-                    fields["prefix_path"] = str(pathlib.Path(custom_prefix).expanduser())
+                    fields["prefix_path"] = str(
+                        pathlib.Path(custom_prefix).expanduser()
+                    )
                 if app_id:
                     if not app_id.isdigit():
                         self.status = "Steam AppID должен содержать только цифры."
@@ -199,7 +218,9 @@ def run_gui():
                 self.status = "Сначала выбери игру в библиотеке."
                 return
             if not pathlib.Path(game["exe"]).is_file():
-                self.status = "Файл игры перемещён или удалён. Укажи актуальный EXE заново."
+                self.status = (
+                    "Файл игры перемещён или удалён. Укажи актуальный EXE заново."
+                )
                 return
             try:
                 launch(game)
@@ -214,7 +235,9 @@ def run_gui():
                 self.status = "Сначала выбери игру в библиотеке."
                 return
             if game.get("setup_done"):
-                self.status = f"{game['name']} уже подготовлена. Повторять настройку не нужно."
+                self.status = (
+                    f"{game['name']} уже подготовлена. Повторять настройку не нужно."
+                )
                 return
             self.status = f"Подготавливаем {game['name']}…"
             asyncio.create_task(self._prepare_selected(game["name"]))
@@ -239,7 +262,9 @@ def run_gui():
                 return
             app_id = str(game.get("steam_appid") or "").strip()
             if not app_id:
-                self.status = "Для ProtonDB нужен Steam AppID. Добавь его в карточку игры."
+                self.status = (
+                    "Для ProtonDB нужен Steam AppID. Добавь его в карточку игры."
+                )
                 return
             self.status = f"Читаем ProtonDB для AppID {app_id}…"
             asyncio.create_task(self._check_protondb(app_id, game["name"]))
@@ -251,10 +276,13 @@ def run_gui():
                 tier = str(data.get("tier", "unknown")).capitalize()
                 confidence = str(data.get("confidence", "unknown"))
                 reports = data.get("total", data.get("totalReports", "?"))
-                library.update(name, {
-                    "protondb_tier": data.get("tier", "unknown"),
-                    "protondb_confidence": confidence,
-                })
+                library.update(
+                    name,
+                    {
+                        "protondb_tier": data.get("tier", "unknown"),
+                        "protondb_confidence": confidence,
+                    },
+                )
                 self.status = (
                     f"ProtonDB: {tier} · уверенность: {confidence} · "
                     f"отчётов: {reports}. Это рейтинг совместимости, не гарантия запуска."
@@ -271,7 +299,9 @@ def run_gui():
             library.remove(game["name"])
             self.selected_game = ""
             self.refresh_games()
-            self.status = f"{game['name']} удалена из библиотеки. Файлы игры не удалялись."
+            self.status = (
+                f"{game['name']} удалена из библиотеки. Файлы игры не удалялись."
+            )
 
     app = ZapuskWindow()
     app.run()
