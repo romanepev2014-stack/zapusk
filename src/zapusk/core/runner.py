@@ -51,7 +51,9 @@ def build_command(game):
     if game.get("runner") == "proton":
         proton = find_proton()
         if not proton:
-            raise RuntimeError("Proton не найден. Установи Steam и Proton, затем нажми «Проверить систему».")
+            raise RuntimeError(
+                "Proton не найден. Установи Steam и Proton, затем нажми «Проверить систему». "
+            )
         return [proton, "run", exe] + (args.split() if args else [])
     # EN: Java games (Minecraft etc.) run natively — no wine needed.
     # RU: Java-игры (Minecraft и т.д.) идут нативно — wine не нужен.
