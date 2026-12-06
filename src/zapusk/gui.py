@@ -44,11 +44,63 @@ def _save_config(values):
 
 
 def _prepare_game(game):
-    from zapusk.core.deps import fix_game
-
-    preset = PRESETS.get(game.get("preset"), PRESETS["dx11"])
     prefix = game_prefix(game)
     log = LOGS_DIR / f"{game['slug']}.log"
+    platform_key = game.get("platform", "windows")
+
+    if platform_key in ("ps3", "ps4", "x360"):
+        from zapusk.core import consoles
+
+        if platform_key == "x360":
+            if not consoles.emu_binary("x360"):
+                raise RuntimeError(
+                    "Xenia не найдена. Сначала установи Xenia и Wine; команда показана в мастере."
+                )
+        elif not consoles.emu_binary(platform_key):
+            raise RuntimeError(
+                f"{consoles.PLATFORMS[platform_key]['emu']} не установлен. "
+                "Сначала выполни команду установки из мастера."
+            )
+        if platform_key == "ps3" and not consoles.rpcs3_firmware_ok():
+            raise RuntimeError(
+                "RPCS3 установлен, но нужна официальная прошивка PS3 от Sony."
+            )
+        return
+
+    if game.get("runner") == "proton":
+        from zapusk.core.runner import find_proton, proton_env
+        from zapusk.core.util import run
+
+        proton = find_proton()
+        if not proton:
+            raise RuntimeError(
+                "Proton не найден. Установи Steam и Proton, затем повтори подготовку."
+            )
+        code, output = run(
+            [proton, "run", "wineboot", "-u"],
+            env=proton_env(game, prefix),
+            log=str(log),
+        )
+        if code:
+            raise RuntimeError(f"Proton не смог подготовить prefix (код {code}).")
+        return
+
+    from zapusk.core.deps import fix_game
+    from zapusk.core.prefix import set_winver, wineboot
+
+    dx_version = int(game.get("dx_version", 11))
+    renderer = game.get("renderer", "Авто")
+    if dx_version <= 7 or renderer == "WineD3D":
+        wineboot(prefix, str(log))
+        set_winver(prefix, "winxp" if dx_version <= 7 else "win10", str(log))
+        return
+    if dx_version == 12 and renderer == "DXVK":
+        raise RuntimeError("DirectX 12 требует VKD3D-Proton, а не DXVK.")
+    if dx_version < 12 and renderer == "VKD3D-Proton":
+        raise RuntimeError("VKD3D-Proton предназначен для DirectX 12.")
+    preset = PRESETS["dx12"] if dx_version == 12 else PRESETS["dx11"]
+    if renderer == "VKD3D-Proton":
+        preset = dict(preset, vkd3d=True)
     fix_game(prefix, preset, log=str(log), progress=lambda _message: None)
 
 
@@ -104,7 +156,7 @@ def run_gui():
                     for entry in iterator:
                         try:
                             is_dir = entry.is_dir(follow_symlinks=False)
-                            allowed = (".exe", ".iso", ".pkg", ".chd", ".xex", ".god")
+                            allowed = (".exe", ".iso", ".pkg", ".chd", ".xex")
                             is_exe = entry.is_file(
                                 follow_symlinks=True
                             ) and entry.name.lower().endswith(allowed)
@@ -198,7 +250,7 @@ def run_gui():
             target = pathlib.Path(path)
             if target.is_dir():
                 self._load_browser_directory(target)
-            elif target.is_file() and target.suffix.lower() in (".exe", ".iso", ".pkg", ".chd", ".xex", ".god"):
+            elif target.is_file() and target.suffix.lower() in (".exe", ".iso", ".pkg", ".chd", ".xex"):
                 self.game_exe = str(target)
                 if not self.game_name:
                     self.game_name = target.stem
