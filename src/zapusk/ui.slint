@@ -1,4 +1,4 @@
-import { Button } from "std-widgets.slint";
+import { Button, ComboBox } from "std-widgets.slint";
 
 export struct GameItem {
     name: string,
@@ -25,12 +25,21 @@ export component MainWindow inherits Window {
     in-out property<string> game-exe: "";
     in-out property<string> game-prefix: "";
     in-out property<string> steam-appid: "";
+    in-out property<string> dx-choice: "DirectX 11";
+    in-out property<string> runner-choice: "Wine";
+    in-out property<string> renderer-choice: "Авто";
+    in-out property<string> platform-choice: "Windows / EXE";
+    in-out property<string> install-command: "Нажми «Проверить систему».";
+    in-out property<bool> add-open: false;
     in-out property<string> selected-game: "";
     in-out property<string> status: "Добавь установленную игру в библиотеку.";
     in-out property<string> browser-path: "";
     in-out property<bool> browser-open: false;
 
     callback add-game();
+    callback open-add();
+    callback close-add();
+    callback inspect-system();
     callback browse-exe();
     callback launch-game();
     callback prepare-game();
@@ -252,68 +261,22 @@ export component MainWindow inherits Window {
                             font-size: 14px;
                             font-weight: 800;
                         }
-                        Text { text: "Название"; color: root.muted; font-size: 11px; }
-                        Rectangle {
-                            height: 42px;
-                            background: root.field;
-                            border-radius: root.classic ? 0px : 10px;
-                            border-width: 1px;
-                            border-color: root.panel-border;
-                            TextInput {
-                                text <=> root.game-name;
-                                color: root.ink;
-                                vertical-alignment: center;
-                            }
-                        }
-                        Text { text: "Путь к EXE установленной игры"; color: root.muted; font-size: 11px; }
-                        HorizontalLayout {
-                            spacing: 8px;
-                            Rectangle {
-                                height: 42px;
-                                background: root.field;
-                                border-radius: root.classic ? 0px : 10px;
-                                border-width: 1px;
-                                border-color: root.panel-border;
-                                TextInput {
-                                    text <=> root.game-exe;
-                                    color: root.ink;
-                                    vertical-alignment: center;
-                                }
-                            }
-                            Button {
-                                text: "Обзор";
-                                clicked => { root.browse-exe(); }
-                            }
-                        }
-                        Text { text: "Свой Wine prefix (необязательно)"; color: root.muted; font-size: 11px; }
-                        Rectangle {
-                            height: 40px;
-                            background: root.field;
-                            border-radius: root.classic ? 0px : 10px;
-                            border-width: 1px;
-                            border-color: root.panel-border;
-                            TextInput {
-                                text <=> root.game-prefix;
-                                color: root.ink;
-                                vertical-alignment: center;
-                            }
-                        }
-                        Text { text: "Steam AppID для ProtonDB (необязательно)"; color: root.muted; font-size: 11px; }
-                        Rectangle {
-                            height: 40px;
-                            background: root.field;
-                            border-radius: root.classic ? 0px : 10px;
-                            border-width: 1px;
-                            border-color: root.panel-border;
-                            TextInput {
-                                text <=> root.steam-appid;
-                                color: root.ink;
-                                vertical-alignment: center;
-                            }
+                        Text {
+                            text: "Отдельный мастер: EXE, DirectX, Wine/Proton или консольный эмулятор.";
+                            color: root.muted;
+                            font-size: 12px;
+                            wrap: word-wrap;
                         }
                         Button {
-                            text: "＋  Добавить в библиотеку";
-                            clicked => { root.add-game(); }
+                            text: "＋  Открыть мастер добавления";
+                            clicked => { root.open-add(); }
+                        }
+                        Rectangle { height: 1px; background: root.panel-border; }
+                        Text {
+                            text: "Выбирай DirectX 1–12, Wine или Proton, DXVK/VKD3D-Proton, PS3, PS4 и Xbox 360.";
+                            color: root.ink;
+                            font-size: 12px;
+                            wrap: word-wrap;
                         }
                     }
                 }
@@ -359,6 +322,130 @@ export component MainWindow inherits Window {
                     text: "ZAPUSKP  •  SIMPLE LIBRARY  •  NO EXTRA ANIMATIONS";
                     color: root.muted;
                     font-size: 10px;
+                }
+            }
+        }
+    }
+
+    if root.add-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        background: #050812dd;
+        Rectangle {
+            x: 55px;
+            y: 24px;
+            width: parent.width - 110px;
+            height: parent.height - 48px;
+            background: root.classic ? #d4d0c8 : root.xp ? #eaf2ff : root.rust ? #2b1d18 : #171d2df5;
+            border-radius: root.classic ? 0px : 20px;
+            border-width: 1px;
+            border-color: root.panel-border;
+            VerticalLayout {
+                padding: 22px;
+                spacing: 10px;
+                HorizontalLayout {
+                    Text { text: "МАСТЕР ДОБАВЛЕНИЯ ИГРЫ"; color: root.ink; font-size: 18px; font-weight: 800; }
+                    Rectangle { }
+                    Button { text: "Закрыть"; clicked => { root.close-add(); } }
+                }
+                Text { text: "1. Игра и файл"; color: root.accent; font-size: 13px; font-weight: 700; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Rectangle {
+                        height: 40px;
+                        background: root.field;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: root.panel-border;
+                        TextInput { text <=> root.game-name; color: root.ink; vertical-alignment: center; }
+                    }
+                    Rectangle {
+                        height: 40px;
+                        background: root.field;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: root.panel-border;
+                        TextInput { text <=> root.game-exe; color: root.ink; vertical-alignment: center; }
+                    }
+                    Button { text: "Обзор"; clicked => { root.browse-exe(); } }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        Text { text: "Платформа"; color: root.muted; font-size: 11px; }
+                        ComboBox {
+                            model: ["Windows / EXE", "PlayStation 3", "PlayStation 4", "Xbox 360", "Xbox Series X|S"];
+                            current-value <=> root.platform-choice;
+                        }
+                    }
+                    VerticalLayout {
+                        Text { text: "DirectX"; color: root.muted; font-size: 11px; }
+                        ComboBox {
+                            model: ["DirectX 1", "DirectX 2", "DirectX 3", "DirectX 4", "DirectX 5", "DirectX 6", "DirectX 7", "DirectX 8", "DirectX 9", "DirectX 10", "DirectX 11", "DirectX 12"];
+                            current-value <=> root.dx-choice;
+                        }
+                    }
+                    VerticalLayout {
+                        Text { text: "Среда запуска"; color: root.muted; font-size: 11px; }
+                        ComboBox {
+                            model: ["Wine", "Proton"];
+                            current-value <=> root.runner-choice;
+                        }
+                    }
+                    VerticalLayout {
+                        Text { text: "Графический слой"; color: root.muted; font-size: 11px; }
+                        ComboBox {
+                            model: ["Авто", "WineD3D", "DXVK", "VKD3D-Proton"];
+                            current-value <=> root.renderer-choice;
+                        }
+                    }
+                }
+                Text { text: "2. Свой Wine prefix (необязательно)"; color: root.muted; font-size: 11px; }
+                Rectangle {
+                    height: 38px;
+                    background: root.field;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: root.panel-border;
+                    TextInput { text <=> root.game-prefix; color: root.ink; vertical-alignment: center; }
+                }
+                HorizontalLayout {
+                    Text { text: "3. Проверка системы и компоненты"; color: root.accent; font-size: 13px; font-weight: 700; }
+                    Rectangle { }
+                    Button { text: "Проверить систему"; clicked => { root.inspect-system(); } }
+                }
+                Rectangle {
+                    height: 116px;
+                    background: root.field;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: root.panel-border;
+                    Flickable {
+                        width: 100%;
+                        height: 100%;
+                        VerticalLayout {
+                            padding: 10px;
+                            Text {
+                                text: root.install-command;
+                                color: root.ink;
+                                font-size: 11px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+                Text {
+                    text: "Команды только показываются. Ты сам проверяешь их и запускаешь в терминале, с правами администратора только когда это требуется.";
+                    color: root.muted;
+                    font-size: 10px;
+                    wrap: word-wrap;
+                }
+                Rectangle { }
+                HorizontalLayout {
+                    Rectangle { }
+                    Button { text: "Добавить игру и сохранить профиль"; clicked => { root.add-game(); } }
                 }
             }
         }
