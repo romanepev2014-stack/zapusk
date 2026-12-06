@@ -6,17 +6,27 @@ export struct GameItem {
     preset: string,
 }
 
+export struct BrowserItem {
+    name: string,
+    path: string,
+    is_dir: bool,
+}
+
 export component MainWindow inherits Window {
     title: "ZapuskP";
-    width: 1080px;
-    height: 760px;
+    width: 1120px;
+    height: 790px;
+    background: #10131d;
 
     in-out property<[GameItem]> games: [];
+    in-out property<[BrowserItem]> browser-items: [];
     in-out property<string> theme: "Cyber";
     in-out property<string> game-name: "";
     in-out property<string> game-exe: "";
     in-out property<string> selected-game: "";
-    in-out property<string> status: "Добавь путь к установленной игре. Zapusk запомнит его.";
+    in-out property<string> status: "Добавь установленную игру в библиотеку.";
+    in-out property<string> browser-path: "";
+    in-out property<bool> browser-open: false;
 
     callback add-game();
     callback browse-exe();
@@ -25,103 +35,144 @@ export component MainWindow inherits Window {
     callback remove-game();
     callback select-game(string);
     callback set-theme(string);
+    callback browser-go(string);
+    callback browser-up();
+    callback browser-open-item(string);
+    callback browser-close();
+
+    property<bool> classic: root.theme == "Windows 95";
+    property<bool> xp: root.theme == "Windows XP";
+    property<bool> rust: root.theme == "Rust";
+    property<color> ink: classic ? #171717 : xp ? #102d59 : rust ? #f8e9d8 : #f7f5ff;
+    property<color> muted: classic ? #454545 : xp ? #31558a : rust ? #d8b69b : #c2c6dc;
+    property<color> panel: classic ? #d4d0c8 : xp ? #dce8fa : rust ? #38251fdd : #ffffff12;
+    property<color> panel-border: classic ? #ffffff : xp ? #6d9ce0 : rust ? #b87950 : #ffffff35;
+    property<color> field: classic ? #ffffff : xp ? #f5f8ff : rust ? #241a17 : #090d18aa;
+    property<color> accent: classic ? #000080 : xp ? #1766c5 : rust ? #d07843 : root.theme == "Matrix" ? #62e99a : root.theme == "Sunset" ? #ff986f : root.theme == "Sakura" ? #ff9dcc : root.theme == "Xbox 360" ? #a4e85d : #8ea8ff;
 
     Rectangle {
         width: 100%;
         height: 100%;
-        background: root.theme == "Windows 95" ? #c0c0c0 :
-            root.theme == "Windows XP" ? #245edb :
-            root.theme == "Matrix" ? @linear-gradient(135deg, #04130a 0%, #0c4928 100%) :
-            root.theme == "Sunset" ? @linear-gradient(135deg, #28101b 0%, #a34a36 100%) :
-            root.theme == "Sakura" ? @linear-gradient(135deg, #271321 0%, #8f466d 100%) :
-            root.theme == "Xbox 360" ? @linear-gradient(135deg, #101b08 0%, #4d7415 100%) :
-            @linear-gradient(135deg, #080b14 0%, #172b50 100%);
+        background: root.classic ? #008080 :
+            root.xp ? @linear-gradient(135deg, #0756b8 0%, #2b8de1 55%, #66b9f4 100%) :
+            root.rust ? @linear-gradient(135deg, #1d100d 0%, #57301f 48%, #a34f2c 100%) :
+            root.theme == "Matrix" ? @linear-gradient(135deg, #031b13 0%, #087448 52%, #16a56a 100%) :
+            root.theme == "Sunset" ? @linear-gradient(135deg, #40132e 0%, #c13e5a 52%, #ff985d 100%) :
+            root.theme == "Sakura" ? @linear-gradient(135deg, #3c1736 0%, #b34d89 52%, #ff9fc4 100%) :
+            root.theme == "Xbox 360" ? @linear-gradient(135deg, #14240b 0%, #4f861c 55%, #9acb38 100%) :
+            @linear-gradient(135deg, #11142c 0%, #3b3e8b 50%, #087e9d 100%);
+    }
 
-        VerticalLayout {
-            padding: 24px;
-            spacing: 16px;
+    VerticalLayout {
+        padding: 26px;
+        spacing: 18px;
 
-            HorizontalLayout {
-                height: 58px;
+        HorizontalLayout {
+            height: 58px;
+            spacing: 12px;
+            Text {
+                text: "zapusk";
+                font-size: 32px;
+                font-weight: 800;
+                color: root.classic ? #000000 : root.ink;
+                vertical-alignment: center;
+            }
+            Text {
+                text: "P  /  GAME LIBRARY";
+                font-size: 12px;
+                letter-spacing: 2px;
+                color: root.muted;
+                vertical-alignment: center;
+            }
+            Rectangle { }
+            Text {
+                text: "ONE-TIME SETUP  ·  PLAY ANYTIME";
+                color: root.muted;
+                font-size: 11px;
+                vertical-alignment: center;
+            }
+        }
+
+        Rectangle {
+            height: 76px;
+            background: root.classic ? #d4d0c8 : root.xp ? #dce8fa : root.rust ? #3c281fdd : #ffffff16;
+            border-radius: root.classic ? 0px : 18px;
+            border-width: 1px;
+            border-color: root.panel-border;
+            VerticalLayout {
+                padding: 13px 18px;
+                spacing: 3px;
                 Text {
-                    text: "ZAPUSK";
-                    font-size: 30px;
+                    text: "УСТАНОВИЛ ОДИН РАЗ. ИГРАЕШЬ СКОЛЬКО УГОДНО.";
+                    font-size: 14px;
                     font-weight: 800;
-                    color: root.theme == "Windows 95" ? #000000 : #f4f7ff;
-                    vertical-alignment: center;
+                    color: root.ink;
                 }
                 Text {
-                    text: "P  /  GAME LIBRARY";
-                    font-size: 13px;
-                    color: root.theme == "Windows 95" ? #303030 : #b6c8e8;
-                    vertical-alignment: center;
+                    text: "Zapusk хранит путь к EXE и состояние подготовки в библиотеке.";
+                    font-size: 12px;
+                    color: root.muted;
                 }
             }
+        }
+
+        HorizontalLayout {
+            spacing: 18px;
 
             Rectangle {
-                height: 76px;
-                background: root.theme == "Windows 95" ? #d4d0c8 :
-                    root.theme == "Windows XP" ? #dce8ff : #101827;
-                border-radius: root.theme == "Windows 95" ? 0px : 14px;
-                border-width: root.theme == "Windows 95" ? 2px : 0px;
-                border-color: #ffffff;
+                width: 365px;
+                background: root.panel;
+                border-radius: root.classic ? 0px : 20px;
+                border-width: 1px;
+                border-color: root.panel-border;
                 VerticalLayout {
-                    padding: 12px;
-                    spacing: 4px;
-                    Text {
-                        text: "УСТАНОВИЛ ОДИН РАЗ. ИГРАЕШЬ СКОЛЬКО УГОДНО.";
-                        font-size: 15px;
-                        font-weight: 700;
-                        color: root.theme == "Windows 95" ? #000000 :
-                            root.theme == "Windows XP" ? #102d68 : #ffffff;
-                    }
-                    Text {
-                        text: "Сохраняем путь к игровому EXE и настройки. Повторно запускать установщик не нужно.";
-                        font-size: 12px;
-                        color: root.theme == "Windows 95" ? #303030 :
-                            root.theme == "Windows XP" ? #183d7d : #b6c8e8;
-                    }
-                }
-            }
-
-            HorizontalLayout {
-                spacing: 16px;
-                Rectangle {
-                    width: 330px;
-                    background: root.theme == "Windows 95" ? #d4d0c8 :
-                        root.theme == "Windows XP" ? #e8f0ff : #111a2a;
-                    border-radius: root.theme == "Windows 95" ? 0px : 14px;
-                    border-width: root.theme == "Windows 95" ? 2px : 0px;
-                    border-color: #ffffff;
-                    VerticalLayout {
-                        padding: 14px;
-                        spacing: 10px;
+                    padding: 18px;
+                    spacing: 12px;
+                    HorizontalLayout {
                         Text {
-                            text: "МОЯ БИБЛИОТЕКА";
-                            font-size: 14px;
-                            font-weight: 700;
-                            color: root.theme == "Windows 95" ? #000000 :
-                                root.theme == "Windows XP" ? #102d68 : #eaf1ff;
+                            text: "БИБЛИОТЕКА";
+                            color: root.ink;
+                            font-size: 13px;
+                            font-weight: 800;
                         }
-                        for game in root.games: Rectangle {
-                            height: 58px;
-                            background: root.selected-game == game.name ? #31558a :
-                                (root.theme == "Windows 95" ? #eeeeee :
-                                (root.theme == "Windows XP" ? #c5d9ff : #1b2940));
-                            border-radius: root.theme == "Windows 95" ? 0px : 9px;
+                        Rectangle { }
+                        Text {
+                            text: root.games.length == 1 ? "1 GAME" : root.games.length + " GAMES";
+                            color: root.muted;
+                            font-size: 10px;
+                        }
+                    }
+                    for game in root.games: Rectangle {
+                        height: 68px;
+                        background: root.selected-game == game.name ?
+                            (root.classic ? #b7b2a8 : root.xp ? #b9d4fa : root.rust ? #70432e : #ffffff25) :
+                            (root.classic ? #eeeeee : root.xp ? #edf4ff : root.rust ? #241a17aa : #070b1488);
+                        border-radius: root.classic ? 0px : 12px;
+                        border-width: root.selected-game == game.name ? 1px : 0px;
+                        border-color: root.accent;
+                        HorizontalLayout {
+                            padding: 10px 12px;
+                            spacing: 10px;
+                            Rectangle {
+                                width: 4px;
+                                background: root.accent;
+                                border-radius: 2px;
+                            }
                             VerticalLayout {
-                                padding: 8px;
-                                spacing: 2px;
+                                alignment: center;
+                                spacing: 4px;
                                 Text {
                                     text: game.name;
-                                    color: root.theme == "Windows 95" ? #000000 : #ffffff;
+                                    color: root.ink;
                                     font-size: 13px;
                                     font-weight: 700;
+                                    overflow: elide;
                                 }
                                 Text {
                                     text: game.exe;
-                                    color: root.theme == "Windows 95" ? #444444 : #a9bad6;
+                                    color: root.muted;
                                     font-size: 10px;
+                                    overflow: elide;
                                 }
                             }
                             TouchArea {
@@ -131,109 +182,229 @@ export component MainWindow inherits Window {
                                 }
                             }
                         }
-                        if root.games.length == 0: Text {
-                            text: "Пока пусто. Добавь первую игру справа.";
-                            color: root.theme == "Windows 95" ? #333333 : #9aaccb;
-                            wrap: word-wrap;
-                        }
-                        Rectangle { height: 1px; background: #ffffff22; }
+                    }
+                    if root.games.length == 0: Rectangle {
+                        height: 100px;
+                        background: root.field;
+                        border-radius: root.classic ? 0px : 12px;
                         Text {
-                            text: "ТЕМА";
-                            color: root.theme == "Windows 95" ? #000000 : #b6c8e8;
-                            font-size: 11px;
-                            font-weight: 700;
+                            text: "Тут пока тихо.\nДобавь первую игру справа.";
+                            color: root.muted;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
                         }
-                        HorizontalLayout {
-                            spacing: 5px;
-                            for theme-name in ["Cyber", "Matrix", "Sunset", "Sakura"]: Button {
-                                text: theme-name;
-                                clicked => { root.set-theme(theme-name); }
+                    }
+                    Rectangle { height: 1px; background: root.panel-border; }
+                    Text { text: "ТЕМА ОФОРМЛЕНИЯ"; color: root.muted; font-size: 10px; font-weight: 800; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        for t in ["Cyber", "Matrix", "Sunset", "Sakura"]: Button {
+                            text: t;
+                            clicked => { root.set-theme(t); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        for t in ["Xbox 360", "Rust", "Windows XP", "Windows 95"]: Button {
+                            text: t;
+                            clicked => { root.set-theme(t); }
+                        }
+                    }
+                    Rectangle { }
+                    Text {
+                        text: "Выбери игру, чтобы запустить или подготовить её.";
+                        color: root.muted;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                spacing: 18px;
+
+                Rectangle {
+                    background: root.panel;
+                    border-radius: root.classic ? 0px : 20px;
+                    border-width: 1px;
+                    border-color: root.panel-border;
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 12px;
+                        Text {
+                            text: "ДОБАВИТЬ ИГРУ";
+                            color: root.ink;
+                            font-size: 14px;
+                            font-weight: 800;
+                        }
+                        Text { text: "Название"; color: root.muted; font-size: 11px; }
+                        Rectangle {
+                            height: 42px;
+                            background: root.field;
+                            border-radius: root.classic ? 0px : 10px;
+                            border-width: 1px;
+                            border-color: root.panel-border;
+                            TextInput {
+                                text <=> root.game-name;
+                                color: root.ink;
+                                vertical-alignment: center;
                             }
                         }
+                        Text { text: "Путь к EXE установленной игры"; color: root.muted; font-size: 11px; }
                         HorizontalLayout {
-                            spacing: 5px;
-                            for theme-name in ["Xbox 360", "Windows XP", "Windows 95"]: Button {
-                                text: theme-name;
-                                clicked => { root.set-theme(theme-name); }
+                            spacing: 8px;
+                            Rectangle {
+                                height: 42px;
+                                background: root.field;
+                                border-radius: root.classic ? 0px : 10px;
+                                border-width: 1px;
+                                border-color: root.panel-border;
+                                TextInput {
+                                    text <=> root.game-exe;
+                                    color: root.ink;
+                                    vertical-alignment: center;
+                                }
                             }
+                            Button {
+                                text: "Обзор";
+                                clicked => { root.browse-exe(); }
+                            }
+                        }
+                        Button {
+                            text: "＋  Добавить в библиотеку";
+                            clicked => { root.add-game(); }
                         }
                     }
                 }
 
                 Rectangle {
-                    background: root.theme == "Windows 95" ? #d4d0c8 :
-                        root.theme == "Windows XP" ? #e8f0ff : #111a2a;
-                    border-radius: root.theme == "Windows 95" ? 0px : 14px;
-                    border-width: root.theme == "Windows 95" ? 2px : 0px;
-                    border-color: #ffffff;
+                    background: root.panel;
+                    border-radius: root.classic ? 0px : 20px;
+                    border-width: 1px;
+                    border-color: root.panel-border;
                     VerticalLayout {
-                        padding: 18px;
+                        padding: 20px;
                         spacing: 12px;
                         Text {
-                            text: "ДОБАВИТЬ ИГРУ";
-                            font-size: 16px;
-                            font-weight: 700;
-                            color: root.theme == "Windows 95" ? #000000 :
-                                root.theme == "Windows XP" ? #102d68 : #eaf1ff;
+                            text: "УПРАВЛЕНИЕ ИГРОЙ";
+                            color: root.ink;
+                            font-size: 14px;
+                            font-weight: 800;
                         }
-                        Text { text: "Название"; color: root.theme == "Windows 95" ? #000000 : #b6c8e8; }
-                        Rectangle {
-                            height: 42px;
-                            background: root.theme == "Windows 95" ? #ffffff : #0b1220;
-                            border-radius: 7px;
-                            border-width: 1px;
-                            border-color: #526887;
-                            TextInput {
-                                text <=> root.game-name;
-                                color: root.theme == "Windows 95" ? #000000 : #ffffff;
-                                vertical-alignment: center;
-                            }
-                        }
-                        Text { text: "Путь к установленной игре (.exe)"; color: root.theme == "Windows 95" ? #000000 : #b6c8e8; }
-                        Rectangle {
-                            height: 42px;
-                            background: root.theme == "Windows 95" ? #ffffff : #0b1220;
-                            border-radius: 7px;
-                            border-width: 1px;
-                            border-color: #526887;
-                            TextInput {
-                                text <=> root.game-exe;
-                                color: root.theme == "Windows 95" ? #000000 : #ffffff;
-                                vertical-alignment: center;
-                            }
-                        }
-                        Button {
-                            text: "Обзор EXE";
-                            clicked => { root.browse-exe(); }
-                        }
-                        Button {
-                            text: "Добавить в библиотеку";
-                            clicked => { root.add-game(); }
-                        }
-                        Rectangle { height: 1px; background: #ffffff22; }
                         Text {
-                            text: "ДЕЙСТВИЯ С ВЫБРАННОЙ ИГРОЙ";
+                            text: root.selected-game == "" ? "Сначала выбери игру в библиотеке" : root.selected-game;
+                            color: root.muted;
                             font-size: 12px;
-                            font-weight: 700;
-                            color: root.theme == "Windows 95" ? #000000 : #b6c8e8;
                         }
-                        Button {
-                            text: "▶  Запустить";
-                            clicked => { root.launch-game(); }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Button {
+                                text: "▶  Запустить";
+                                clicked => { root.launch-game(); }
+                            }
+                            Button {
+                                text: "⚙  Подготовить";
+                                clicked => { root.prepare-game(); }
+                            }
+                            Button {
+                                text: "Убрать";
+                                clicked => { root.remove-game(); }
+                            }
                         }
-                        Button {
-                            text: "⚙  Подготовить один раз";
-                            clicked => { root.prepare-game(); }
-                        }
-                        Button {
-                            text: "Убрать из библиотеки";
-                            clicked => { root.remove-game(); }
-                        }
-                        Rectangle { height: 1px; background: #ffffff22; }
+                        Rectangle { height: 1px; background: root.panel-border; }
                         Text {
                             text: root.status;
-                            color: root.theme == "Windows 95" ? #000000 : #d5e1f5;
+                            color: root.ink;
+                            font-size: 12px;
                             wrap: word-wrap;
+                        }
+                    }
+                }
+                Rectangle { }
+                Text {
+                    text: "ZAPUSKP  •  SIMPLE LIBRARY  •  NO EXTRA ANIMATIONS";
+                    color: root.muted;
+                    font-size: 10px;
+                }
+            }
+        }
+    }
+
+    if root.browser-open: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        background: #050812bb;
+        Rectangle {
+            x: 14%;
+            y: 8%;
+            width: 72%;
+            height: 84%;
+            background: root.classic ? #d4d0c8 : root.xp ? #eaf2ff : root.rust ? #2b1d18 : #171d2ddd;
+            border-radius: root.classic ? 0px : 18px;
+            border-width: 1px;
+            border-color: root.panel-border;
+            VerticalLayout {
+                padding: 18px;
+                spacing: 10px;
+                HorizontalLayout {
+                    Text { text: "ВЫБОР EXE"; color: root.ink; font-size: 15px; font-weight: 800; }
+                    Rectangle { }
+                    Button { text: "Закрыть"; clicked => { root.browser-close(); } }
+                }
+                HorizontalLayout {
+                    Button { text: "↑"; clicked => { root.browser-up(); } }
+                    Rectangle {
+                        height: 40px;
+                        background: root.field;
+                        border-radius: 8px;
+                        border-width: 1px;
+                        border-color: root.panel-border;
+                        TextInput {
+                            text <=> root.browser-path;
+                            color: root.ink;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Button { text: "Открыть"; clicked => { root.browser-go(root.browser-path); } }
+                }
+                Text { text: "Папки открываются нажатием. Нажми на EXE, чтобы выбрать его."; color: root.muted; font-size: 11px; }
+                Rectangle {
+                    background: root.field;
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: root.panel-border;
+                    VerticalLayout {
+                        padding: 8px;
+                        spacing: 4px;
+                        for item in root.browser-items: Rectangle {
+                            height: 34px;
+                            background: #ffffff0b;
+                            border-radius: 6px;
+                            HorizontalLayout {
+                                padding: 6px 10px;
+                                spacing: 8px;
+                                Text {
+                                    text: item.is_dir ? "▸" : "EXE";
+                                    color: root.accent;
+                                    font-size: 11px;
+                                }
+                                Text {
+                                    text: item.name;
+                                    color: root.ink;
+                                    font-size: 12px;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+                                TouchArea {
+                                    clicked => { root.browser-open-item(item.path); }
+                                }
+                            }
+                        }
+                        if root.browser-items.length == 0: Text {
+                            text: "В этой папке нет подпапок и EXE-файлов.";
+                            color: root.muted;
                             font-size: 12px;
                         }
                     }
