@@ -120,7 +120,7 @@ export component MainWindow inherits Window {
             spacing: 18px;
 
             Rectangle {
-                width: 365px;
+                width: 450px;
                 background: root.panel;
                 border-radius: root.classic ? 0px : 20px;
                 border-width: 1px;
@@ -175,10 +175,22 @@ export component MainWindow inherits Window {
                                     overflow: elide;
                                 }
                             }
-                            TouchArea {
+                            Button {
+                                text: "▶";
+                                width: 42px;
                                 clicked => {
                                     root.selected-game = game.name;
                                     root.select-game(game.name);
+                                    root.launch-game();
+                                }
+                            }
+                            Button {
+                                text: "⚙";
+                                width: 42px;
+                                clicked => {
+                                    root.selected-game = game.name;
+                                    root.select-game(game.name);
+                                    root.prepare-game();
                                 }
                             }
                         }
