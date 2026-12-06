@@ -33,6 +33,13 @@ def proton_env(game, prefix):
     env["STEAM_COMPAT_DATA_PATH"] = str(prefix)
     env["STEAM_COMPAT_CLIENT_INSTALL_PATH"] = str(steam_root)
     env["STEAM_COMPAT_APP_ID"] = str(game.get("steam_appid") or "0")
+    renderer = game.get("renderer", "Авто")
+    if renderer == "WineD3D":
+        env["PROTON_USE_WINED3D"] = "1"
+    elif renderer == "DXVK":
+        env["PROTON_USE_DXVK"] = "1"
+    elif renderer == "VKD3D-Proton":
+        env["PROTON_USE_VKD3D"] = "1"
     env.pop("WINEPREFIX", None)
     return env
 
