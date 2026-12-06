@@ -233,9 +233,8 @@ def run_gui():
             lines = [
                 f"Система: {host['system']} · {host['distro']}",
                 f"Пакетный менеджер: {host['manager'] or 'не распознан'}",
-                "Найдено: " + ", ".join(
-                    name for name, ok in host["found"].items() if ok
-                ),
+                "Найдено: "
+                + ", ".join(name for name, ok in host["found"].items() if ok),
             ]
             lines.extend(
                 commands
@@ -264,7 +263,13 @@ def run_gui():
             target = pathlib.Path(path)
             if target.is_dir():
                 self._load_browser_directory(target)
-            elif target.is_file() and target.suffix.lower() in (".exe", ".iso", ".pkg", ".chd", ".xex"):
+            elif target.is_file() and target.suffix.lower() in (
+                ".exe",
+                ".iso",
+                ".pkg",
+                ".chd",
+                ".xex",
+            ):
                 self.game_exe = str(target)
                 if not self.game_name:
                     self.game_name = target.stem
@@ -300,7 +305,9 @@ def run_gui():
                 not pathlib.Path(exe).is_file()
                 or pathlib.Path(exe).suffix.lower() not in extensions
             ):
-                self.status = "Файл не найден или расширение не подходит выбранной платформе."
+                self.status = (
+                    "Файл не найден или расширение не подходит выбранной платформе."
+                )
                 return
             if self.runner_choice == "Proton" and platform_key != "windows":
                 self.status = "Proton выбирается только для Windows-игр. Для консолей нужен эмулятор."
@@ -316,7 +323,11 @@ def run_gui():
                 self.status = "Для DirectX 8–11 используй DXVK или Авто."
                 return
             try:
-                preset = "dx12" if dx_version == 12 else ("old" if dx_version <= 7 else "dx11")
+                preset = (
+                    "dx12"
+                    if dx_version == 12
+                    else ("old" if dx_version <= 7 else "dx11")
+                )
                 game = library.add(name, exe, preset, shared_prefix=False)
                 fields = {
                     "install_once": True,
