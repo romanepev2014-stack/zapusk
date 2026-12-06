@@ -100,7 +100,7 @@ export component MainWindow inherits Window {
             border-width: 1px;
             border-color: root.panel-border;
             VerticalLayout {
-                padding: 13px 18px;
+                padding: 16px;
                 spacing: 3px;
                 Text {
                     text: "УСТАНОВИЛ ОДИН РАЗ. ИГРАЕШЬ СКОЛЬКО УГОДНО.";
@@ -151,7 +151,7 @@ export component MainWindow inherits Window {
                         border-width: root.selected-game == game.name ? 1px : 0px;
                         border-color: root.accent;
                         HorizontalLayout {
-                            padding: 10px 12px;
+                            padding: 12px;
                             spacing: 10px;
                             Rectangle {
                                 width: 4px;
@@ -383,7 +383,7 @@ export component MainWindow inherits Window {
                             background: #ffffff0b;
                             border-radius: 6px;
                             HorizontalLayout {
-                                padding: 6px 10px;
+                                padding: 8px;
                                 spacing: 8px;
                                 Text {
                                     text: item.is_dir ? "▸" : "EXE";
