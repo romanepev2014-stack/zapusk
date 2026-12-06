@@ -11,7 +11,7 @@ import subprocess
 import urllib.request
 
 from zapusk.core import distro as _distro
-from zapusk.core.prefix import prefix_path
+from zapusk.core.prefix import game_prefix, prefix_path
 from zapusk.core.util import DATA_DIR, host_prefix, which
 
 # ============================================================
@@ -400,7 +400,7 @@ def build_console_command(game, extra_env=None):
             return None, env
         return cmd, env
     if platform == "x360":
-        prefix = prefix_path("xenia", True)
+        prefix = game_prefix(game)
         env["WINEPREFIX"] = str(prefix)
         env["DXVK_STATE_CACHE"] = "1"
         exe = emu_binary("x360")
