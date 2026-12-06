@@ -11,7 +11,7 @@ import slint
 from zapusk.core import library
 from zapusk.core.presets import PRESETS
 from zapusk.core.runner import launch
-from zapusk.core.prefix import prefix_path
+from zapusk.core.prefix import game_prefix
 from zapusk.core.util import DATA_DIR, LOGS_DIR, ensure_dirs
 
 UI_FILE = pathlib.Path(__file__).with_name("ui.slint")
@@ -41,7 +41,7 @@ def _prepare_game(game):
     from zapusk.core.deps import fix_game
 
     preset = PRESETS.get(game.get("preset"), PRESETS["dx11"])
-    prefix = prefix_path(game["slug"], game.get("shared_prefix", False))
+    prefix = game_prefix(game)
     log = LOGS_DIR / f"{game['slug']}.log"
     fix_game(prefix, preset, log=str(log), progress=lambda _message: None)
 
@@ -59,6 +59,8 @@ def run_gui():
             if self.theme not in THEMES:
                 self.theme = "Cyber"
             self.browser_path = str(pathlib.Path.home())
+            self.game_prefix = ""
+            self.steam_appid = ""
             self.browser_open = False
             self.refresh_games()
 
@@ -163,17 +165,30 @@ def run_gui():
                 return
             try:
                 game = library.add(name, exe, "dx11")
-                library.update(name, {
+                fields = {
                     "install_once": True,
                     "setup_done": False,
                     "installed_exe": exe,
-                })
+                }
+                custom_prefix = self.game_prefix.strip()
+                app_id = self.steam_appid.strip()
+                if custom_prefix:
+                    fields["prefix_path"] = str(pathlib.Path(custom_prefix).expanduser())
+                if app_id:
+                    if not app_id.isdigit():
+                        self.status = "Steam AppID должен содержать только цифры."
+                        library.remove(name)
+                        return
+                    fields["steam_appid"] = app_id
+                library.update(name, fields)
             except ValueError as error:
                 self.status = str(error)
                 return
             self.selected_game = game["name"]
             self.game_name = ""
             self.game_exe = ""
+            self.game_prefix = ""
+            self.steam_appid = ""
             self.refresh_games()
             self.status = f"{name} добавлена. Путь сохранён в библиотеке."
 
@@ -215,6 +230,37 @@ def run_gui():
                 self.status = f"{name} подготовлена. Настройки сохранены."
             except Exception as error:
                 self.status = f"Подготовка не завершилась: {error}"
+
+        @slint.callback
+        def check_protondb(self):
+            game = self._selected()
+            if not game:
+                self.status = "Сначала выбери игру в библиотеке."
+                return
+            app_id = str(game.get("steam_appid") or "").strip()
+            if not app_id:
+                self.status = "Для ProtonDB нужен Steam AppID. Добавь его в карточку игры."
+                return
+            self.status = f"Читаем ProtonDB для AppID {app_id}…"
+            asyncio.create_task(self._check_protondb(app_id, game["name"]))
+
+        async def _check_protondb(self, app_id, name):
+            try:
+                from zapusk.core.protondb import get_summary
+                data = await asyncio.to_thread(get_summary, app_id)
+                tier = str(data.get("tier", "unknown")).capitalize()
+                confidence = str(data.get("confidence", "unknown"))
+                reports = data.get("total", data.get("totalReports", "?"))
+                library.update(name, {
+                    "protondb_tier": data.get("tier", "unknown"),
+                    "protondb_confidence": confidence,
+                })
+                self.status = (
+                    f"ProtonDB: {tier} · уверенность: {confidence} · "
+                    f"отчётов: {reports}. Это рейтинг совместимости, не гарантия запуска."
+                )
+            except Exception as error:
+                self.status = f"ProtonDB: {error}"
 
         @slint.callback
         def remove_game(self):
