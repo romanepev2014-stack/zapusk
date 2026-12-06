@@ -44,7 +44,6 @@ def _save_config(values):
 
 
 def _prepare_game(game):
-    prefix = game_prefix(game)
     log = LOGS_DIR / f"{game['slug']}.log"
     platform_key = game.get("platform", "windows")
 
@@ -66,6 +65,8 @@ def _prepare_game(game):
                 "RPCS3 установлен, но нужна официальная прошивка PS3 от Sony."
             )
         return
+
+    prefix = game_prefix(game)
 
     if game.get("runner") == "proton":
         from zapusk.core.runner import find_proton, proton_env
@@ -273,7 +274,7 @@ def run_gui():
                 "Windows / EXE": ("windows", (".exe",)),
                 "PlayStation 3": ("ps3", (".iso", ".pkg", ".chd")),
                 "PlayStation 4": ("ps4", (".pkg",)),
-                "Xbox 360": ("x360", (".iso", ".xex", ".god")),
+                "Xbox 360": ("x360", (".iso", ".xex")),
                 "Xbox Series X|S": ("xbox_series", ()),
             }
             platform_key, extensions = platform_map.get(
@@ -291,11 +292,17 @@ def run_gui():
             if self.runner_choice == "Proton" and platform_key != "windows":
                 self.status = "Proton выбирается только для Windows-игр. Для консолей нужен эмулятор."
                 return
-            if self.dx_choice == "DirectX 12" and self.renderer_choice == "DXVK":
-                self.status = "DirectX 12 использует VKD3D-Proton, а не DXVK. Выбери Авто или VKD3D-Proton."
+            dx_version = int(self.dx_choice.rsplit(" ", 1)[-1])
+            if dx_version == 12 and self.renderer_choice in ("DXVK", "WineD3D"):
+                self.status = "DirectX 12 требует VKD3D-Proton или Авто."
+                return
+            if dx_version <= 7 and self.renderer_choice in ("DXVK", "VKD3D-Proton"):
+                self.status = "Для DirectX 1–7 используй WineD3D или Авто."
+                return
+            if 8 <= dx_version <= 11 and self.renderer_choice == "VKD3D-Proton":
+                self.status = "Для DirectX 8–11 используй DXVK или Авто."
                 return
             try:
-                dx_version = int(self.dx_choice.rsplit(" ", 1)[-1])
                 preset = "dx12" if dx_version == 12 else ("old" if dx_version <= 7 else "dx11")
                 game = library.add(name, exe, preset, shared_prefix=False)
                 fields = {
