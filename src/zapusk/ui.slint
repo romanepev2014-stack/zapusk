@@ -411,6 +411,15 @@ export component MainWindow inherits Window {
                     border-color: root.panel-border;
                     TextInput { text <=> root.game-prefix; color: root.ink; vertical-alignment: center; }
                 }
+                Text { text: "Steam AppID для ProtonDB (необязательно)"; color: root.muted; font-size: 11px; }
+                Rectangle {
+                    height: 36px;
+                    background: root.field;
+                    border-radius: 8px;
+                    border-width: 1px;
+                    border-color: root.panel-border;
+                    TextInput { text <=> root.steam-appid; color: root.ink; vertical-alignment: center; }
+                }
                 HorizontalLayout {
                     Text { text: "3. Проверка системы и компоненты"; color: root.accent; font-size: 13px; font-weight: 700; }
                     Rectangle { }
@@ -490,7 +499,7 @@ export component MainWindow inherits Window {
                     }
                     Button { text: "Открыть"; clicked => { root.browser-go(root.browser-path); } }
                 }
-                Text { text: "Папки открываются нажатием. Нажми на EXE, чтобы выбрать его."; color: root.muted; font-size: 11px; }
+                Text { text: "Папки открываются нажатием. Выбирай EXE, ISO, PKG, CHD или XEX."; color: root.muted; font-size: 11px; }
                 Rectangle {
                     background: root.field;
                     border-radius: 10px;
