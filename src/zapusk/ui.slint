@@ -337,10 +337,10 @@ export component MainWindow inherits Window {
         height: 100%;
         background: #050812bb;
         Rectangle {
-            x: 14%;
-            y: 8%;
-            width: 72%;
-            height: 84%;
+            x: 100px;
+            y: 60px;
+            width: parent.width - 200px;
+            height: parent.height - 120px;
             background: root.classic ? #d4d0c8 : root.xp ? #eaf2ff : root.rust ? #2b1d18 : #171d2ddd;
             border-radius: root.classic ? 0px : 18px;
             border-width: 1px;
