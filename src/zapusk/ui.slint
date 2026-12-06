@@ -511,6 +511,7 @@ export component MainWindow inherits Window {
                         Flickable {
                             width: 100%;
                             height: 100%;
+                            content-height: root.browser-items.length * 40px;
                             VerticalLayout {
                                 spacing: 4px;
                                 for item in root.browser-items: Rectangle {
