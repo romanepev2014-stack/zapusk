@@ -40,14 +40,15 @@ def install_suggestions(runner="Wine", renderer="Авто", platform_key="window
     commands = []
     notes = []
 
+    needs_wine = platform_key in ("windows", "x360") and runner == "Wine"
     if host["system"] == "FreeBSD":
         if runner == "Proton":
             notes.append("Proton рассчитан на Linux + Steam Runtime. На FreeBSD выбери Wine.")
-        if not host["found"]["wine"]:
+        if needs_wine and not host["found"]["wine"]:
             commands.append("sudo pkg install wine-devel winetricks")
         if platform_key in ("ps3", "ps4", "x360"):
             notes.append("Доступность эмуляторов на FreeBSD зависит от портов и сборок.")
-    elif runner == "Wine":
+    elif needs_wine:
         packages = {
             "pacman": ["wine", "winetricks", "vulkan-icd-loader", "vulkan-tools"],
             "apt": ["wine", "winetricks", "vulkan-tools"],
@@ -64,7 +65,7 @@ def install_suggestions(runner="Wine", renderer="Авто", platform_key="window
                     commands.append(" ".join(cmd))
             else:
                 notes.append("Не удалось распознать пакетный менеджер. Установи Wine и Winetricks вручную.")
-        if renderer == "DXVK" and manager == "pacman":
+        if (renderer == "DXVK" or platform_key == "x360") and manager == "pacman":
             commands.append("sudo pacman -S --needed dxvk")
         if renderer == "VKD3D-Proton" or (dx_version == 12 and renderer == "Авто"):
             if manager == "pacman":
