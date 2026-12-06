@@ -1,113 +1,85 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-import os
+"""Host detection and user-reviewed installation suggestions."""
+
+import pathlib
+import platform
 import shutil
-import subprocess
 
-from zapusk.core.util import run, which
-
-CHECKS = []
+from zapusk.core import distro
 
 
-def check(name, ok, fix, critical=True):
-    CHECKS.append((name, ok, fix, critical))
-    return ok
-
-
-def doctor():
-    """Полная диагностика. Возвращает текстовый отчёт."""
-    global CHECKS
-    CHECKS = []
-    lines = []
-
-    def add(name, ok, fix):
-        mark = "✅" if ok else "❌"
-        lines.append(f"{mark} {name}")
-        if not ok and fix:
-            lines.append(f"    └─ чинить: {fix}")
-
-    # --- Wine ---
-    add("wine (staging)", bool(which("wine")), "sudo pacman -S wine-staging")
-    if which("wine"):
-        rc, out = run(["wine", "--version"])
-        lines.append(f"    └─ {out.strip()}")
-
-    # --- Winetricks ---
-    add("winetricks", bool(which("winetricks")), "sudo pacman -S winetricks")
-
-    # --- Vulkan ---
-    add("vulkaninfo", bool(which("vulkaninfo")), "sudo pacman -S vulkan-tools")
-    vk_ok = False
-    if which("vulkaninfo"):
-        rc, out = run(["vulkaninfo", "--summary"])
-        vk_ok = rc == 0
-        if vk_ok:
-            for line in out.splitlines():
-                if "deviceName" in line:
-                    lines.append(f"    └─ {line.strip()}")
-                    break
-        add("Vulkan работает", vk_ok, "проверь драйвер GPU и перезагрузись")
-
-    # --- 32-bit Vulkan (самая частая причина 'молча не стартует') ---
-    lib32 = None
-    try:
-        if shutil.which("pacman"):
-            ld = subprocess.run(
-                ["ldconfig", "-p"], capture_output=True, text=True
-            ).stdout
-            lib32 = ("libvulkan.so" in ld and ("i386" in ld or "lib32" in ld)) or bool(
-                shutil.which("/usr/lib32/libvulkan.so.1")
-            )
-        elif shutil.which("dpkg"):
-            out = subprocess.run(
-                ["dpkg", "--print-foreign-architectures"],
-                capture_output=True,
-                text=True,
-            ).stdout
-            lib32 = "i386" in out
-        elif shutil.which("pkg"):  # FreeBSD
-            lib32 = True
-    except Exception:
-        pass
-    if lib32 is True:
-        add("32-bit Vulkan (lib32)", True, "")
-    elif lib32 is False:
-        add(
-            "32-bit Vulkan (lib32)",
-            False,
-            "pacman: sudo pacman -S lib32-vulkan-icd-loader (+ lib32 GPU driver) | apt: sudo dpkg --add-architecture i386 && sudo apt install mesa-vulkan-drivers:i386",
-        )
-
-    # --- DXVK / VKD3D ---
-    add(
-        "DXVK (dxvk)",
-        os.path.exists("/usr/share/dxvk"),
-        "sudo pacman -S dxvk (или yay -S dxvk-bin)",
+def detect_host():
+    name, manager = distro.detect()
+    system = "FreeBSD" if platform.system() == "FreeBSD" else "Linux"
+    home = pathlib.Path.home()
+    proton_paths = (
+        home.glob(".steam/steam/steamapps/common/Proton*/proton"),
+        home.glob(".local/share/Steam/steamapps/common/Proton*/proton"),
+        home.glob(".steam/root/compatibilitytools.d/*/proton"),
+        home.glob(".var/app/com.valvesoftware.Steam/.steam/steam/steamapps/common/Proton*/proton"),
     )
-    add(
-        "VKD3D-Proton",
-        os.path.exists("/usr/share/vkd3d-proton"),
-        "sudo pacman -S vkd3d-proton",
-    )
+    proton_found = any(any(p.is_file() for p in paths) for paths in proton_paths)
+    return {
+        "system": system,
+        "distro": name,
+        "manager": manager,
+        "found": {
+            "wine": bool(shutil.which("wine")),
+            "winetricks": bool(shutil.which("winetricks")),
+            "flatpak": bool(shutil.which("flatpak")),
+            "steam": bool(shutil.which("steam")),
+            "proton": proton_found,
+        },
+    }
 
-    # --- Опционально ---
-    add(
-        "gamemode (опционально)",
-        bool(which("gamemoderun")),
-        "sudo pacman -S gamemode lib32-gamemode",
-    )
-    add(
-        "mangohud (опционально)",
-        bool(which("mangohud")),
-        "sudo pacman -S mangohud lib32-mangohud",
-    )
 
-    # --- Fsync ---
-    fsync = False
-    try:
-        with open("/proc/kallsyms") as f:
-            fsync = "futex2" in f.read(2_000_000)
-    except Exception:
-        pass
-    add("ядро с futex2 (fsync)", fsync, "kernel 5.16+ (у Arch по умолчанию — ок)")
+def install_suggestions(runner="Wine", renderer="Авто", platform_key="windows"):
+    """Return distro-aware commands as suggestions; never execute them."""
+    host = detect_host()
+    manager = host["manager"]
+    commands = []
+    notes = []
 
-    return "\n".join(lines)
+    if host["system"] == "FreeBSD":
+        if runner == "Proton":
+            notes.append("Proton рассчитан на Linux + Steam Runtime. На FreeBSD выбери Wine.")
+        if not host["found"]["wine"]:
+            commands.append("sudo pkg install wine-devel winetricks")
+        if platform_key in ("ps3", "ps4", "x360"):
+            notes.append("Доступность эмуляторов на FreeBSD зависит от портов и сборок.")
+    elif runner == "Wine":
+        packages = {
+            "pacman": ["wine", "winetricks", "vulkan-icd-loader", "vulkan-tools"],
+            "apt": ["wine", "winetricks", "vulkan-tools"],
+            "dnf": ["wine", "winetricks", "vulkan-tools"],
+            "zypper": ["wine", "winetricks", "vulkan-tools"],
+            "apk": ["wine", "winetricks", "vulkan-tools"],
+            "xbps": ["wine", "winetricks", "vulkan-tools"],
+            "emerge": ["app-emulation/wine-staging", "app-emulation/winetricks"],
+        }.get(manager)
+        if not host["found"]["wine"] or not host["found"]["winetricks"]:
+            if packages:
+                cmd = distro.pm_install_cmd(manager, packages)
+                if cmd:
+                    commands.append(" ".join(cmd))
+            else:
+                notes.append("Не удалось распознать пакетный менеджер. Установи Wine и Winetricks вручную.")
+        if renderer == "DXVK" and manager == "pacman":
+            commands.append("sudo pacman -S --needed dxvk")
+        if renderer == "VKD3D-Proton":
+            notes.append("VKD3D-Proton обычно поставляется вместе с Proton; системная установка зависит от дистрибутива.")
+    if runner == "Proton" and not host["found"]["proton"]:
+        if host["found"]["flatpak"]:
+            commands.append("flatpak install flathub com.valvesoftware.Steam")
+        else:
+            notes.append("Установи Steam из репозитория своего дистрибутива, затем включи Proton в настройках совместимости.")
+    if platform_key == "ps3":
+        commands.append("flatpak install flathub net.rpcs3.RPCS3")
+        notes.append("RPCS3 требует официальную прошивку PS3 от Sony.")
+    elif platform_key == "ps4":
+        notes.append("shadPS4 экспериментален, поддержка игр ограничена. Установщик нужно выбирать отдельно под систему.")
+    elif platform_key == "x360":
+        notes.append("Xenia запускается через Wine; совместимость зависит от конкретной игры.")
+    elif platform_key == "xbox_series":
+        notes.append("Полноценного публичного эмулятора Xbox Series X|S для запуска игр на ПК нет. Этот режим пока недоступен.")
+    return host, commands, notes
