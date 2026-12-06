@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Slint-based lightweight desktop interface for Zapusk."""
+"""Slint desktop interface for ZapuskP."""
 
 import asyncio
 import json
 import pathlib
-import subprocess
 
 import slint
 
@@ -15,13 +14,15 @@ from zapusk.core.prefix import prefix_path
 from zapusk.core.util import DATA_DIR, LOGS_DIR, ensure_dirs
 
 UI_FILE = pathlib.Path(__file__).with_name("ui.slint")
-THEMES = ("Cyber", "Matrix", "Sunset", "Sakura", "Xbox 360", "Windows XP", "Windows 95")
+THEMES = (
+    "Cyber", "Matrix", "Sunset", "Sakura", "Xbox 360",
+    "Windows XP", "Windows 95", "Rust",
+)
 
 
 def _config():
-    path = DATA_DIR / "config.json"
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return json.loads((DATA_DIR / "config.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
 
@@ -29,6 +30,7 @@ def _config():
 def _save_config(values):
     config = _config()
     config.update(values)
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
     (DATA_DIR / "config.json").write_text(
         json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8"
     )
@@ -43,30 +45,6 @@ def _prepare_game(game):
     fix_game(prefix, preset, log=str(log), progress=lambda _message: None)
 
 
-def _pick_executable():
-    """Use a native desktop picker when available; manual path entry remains supported."""
-    if shutil_which("zenity"):
-        result = subprocess.run(
-            ["zenity", "--file-selection", "--title=Выбери EXE игры",
-             "--file-filter=Windows executable | *.exe"],
-            capture_output=True, text=True, check=False,
-        )
-        return result.stdout.strip() if result.returncode == 0 else ""
-    if shutil_which("kdialog"):
-        result = subprocess.run(
-            ["kdialog", "--getopenfilename", str(pathlib.Path.home()),
-             "*.exe|Windows executable"],
-            capture_output=True, text=True, check=False,
-        )
-        return result.stdout.strip() if result.returncode == 0 else ""
-    return ""
-
-
-def shutil_which(command):
-    from shutil import which
-    return which(command)
-
-
 def run_gui():
     ensure_dirs()
     components = slint.load_file(str(UI_FILE))
@@ -75,9 +53,12 @@ def run_gui():
         def __init__(self):
             super().__init__()
             self.games = slint.ListModel([])
+            self.browser_items = slint.ListModel([])
             self.theme = _config().get("theme", "Cyber")
             if self.theme not in THEMES:
                 self.theme = "Cyber"
+            self.browser_path = str(pathlib.Path.home())
+            self.browser_open = False
             self.refresh_games()
 
         def refresh_games(self):
@@ -97,6 +78,33 @@ def run_gui():
             name = self.selected_game
             return library.get(name) if name else None
 
+        def _load_browser_directory(self, directory):
+            path = pathlib.Path(directory).expanduser()
+            try:
+                path = path.resolve(strict=True)
+                if not path.is_dir():
+                    raise NotADirectoryError(str(path))
+                entries = []
+                with __import__("os").scandir(path) as iterator:
+                    for entry in iterator:
+                        try:
+                            is_dir = entry.is_dir(follow_symlinks=False)
+                            is_exe = entry.is_file(follow_symlinks=True) and entry.name.lower().endswith(".exe")
+                            if is_dir or is_exe:
+                                entries.append({
+                                    "name": entry.name,
+                                    "path": entry.path,
+                                    "is_dir": is_dir,
+                                })
+                        except OSError:
+                            continue
+                entries.sort(key=lambda item: (not item["is_dir"], item["name"].casefold()))
+                self.browser_path = str(path)
+                self.browser_items = slint.ListModel(entries)
+                self.status = f"Папка: {path}  ·  Показаны папки и EXE-файлы."
+            except (OSError, RuntimeError) as error:
+                self.status = f"Не удалось открыть папку: {error}"
+
         @slint.callback
         def select_game(self, name):
             self.selected_game = name
@@ -107,33 +115,50 @@ def run_gui():
 
         @slint.callback
         def set_theme(self, name):
-            if name not in THEMES:
-                return
-            self.theme = name
-            _save_config({"theme": name})
+            if name in THEMES:
+                self.theme = name
+                _save_config({"theme": name})
 
         @slint.callback
         def browse_exe(self):
-            selected = _pick_executable()
-            if selected:
-                self.game_exe = selected
+            self.browser_open = True
+            self._load_browser_directory(pathlib.Path(self.browser_path).expanduser())
+
+        @slint.callback
+        def browser_go(self, path):
+            self._load_browser_directory(path)
+
+        @slint.callback
+        def browser_up(self):
+            current = pathlib.Path(self.browser_path)
+            self._load_browser_directory(current.parent)
+
+        @slint.callback
+        def browser_open_item(self, path):
+            target = pathlib.Path(path)
+            if target.is_dir():
+                self._load_browser_directory(target)
+            elif target.is_file() and target.suffix.lower() == ".exe":
+                self.game_exe = str(target)
                 if not self.game_name:
-                    self.game_name = pathlib.Path(selected).stem
-            else:
-                self.status = (
-                    "Файловый диалог не найден. Вставь полный путь к EXE "
-                    "в поле вручную."
-                )
+                    self.game_name = target.stem
+                self.browser_open = False
+                self.status = f"Выбран EXE: {target.name}"
+
+        @slint.callback
+        def browser_close(self):
+            self.browser_open = False
 
         @slint.callback
         def add_game(self):
             name = self.game_name.strip()
-            exe = str(pathlib.Path(self.game_exe.strip()).expanduser())
-            if not name or not self.game_exe.strip():
+            raw_exe = self.game_exe.strip()
+            exe = str(pathlib.Path(raw_exe).expanduser()) if raw_exe else ""
+            if not name or not exe:
                 self.status = "Укажи название игры и путь к её EXE."
                 return
-            if not pathlib.Path(exe).is_file():
-                self.status = "Файл не найден. Нужен путь к EXE уже установленной игры."
+            if not pathlib.Path(exe).is_file() or pathlib.Path(exe).suffix.lower() != ".exe":
+                self.status = "EXE не найден. Нужен путь к исполняемому файлу уже установленной игры."
                 return
             try:
                 game = library.add(name, exe, "dx11")
@@ -149,10 +174,7 @@ def run_gui():
             self.game_name = ""
             self.game_exe = ""
             self.refresh_games()
-            self.status = (
-                f"{name} добавлена. Путь сохранён. Установщик повторно запускать "
-                "не придётся."
-            )
+            self.status = f"{name} добавлена. Путь сохранён в библиотеке."
 
         @slint.callback
         def launch_game(self):
@@ -161,9 +183,7 @@ def run_gui():
                 self.status = "Сначала выбери игру в библиотеке."
                 return
             if not pathlib.Path(game["exe"]).is_file():
-                self.status = (
-                    "Файл игры перемещён или удалён. Добавь актуальный EXE заново."
-                )
+                self.status = "Файл игры перемещён или удалён. Укажи актуальный EXE заново."
                 return
             try:
                 launch(game)
@@ -178,11 +198,9 @@ def run_gui():
                 self.status = "Сначала выбери игру в библиотеке."
                 return
             if game.get("setup_done"):
-                self.status = (
-                    f"{game['name']} уже подготовлена. Повторная настройка не нужна."
-                )
+                self.status = f"{game['name']} уже подготовлена. Повторять настройку не нужно."
                 return
-            self.status = f"Подготавливаем {game['name']} один раз…"
+            self.status = f"Подготавливаем {game['name']}…"
             asyncio.create_task(self._prepare_selected(game["name"]))
 
         async def _prepare_selected(self, name):
@@ -193,10 +211,7 @@ def run_gui():
             try:
                 await asyncio.to_thread(_prepare_game, game)
                 library.update(name, {"setup_done": True})
-                self.status = (
-                    f"{name} подготовлена. Результат сохранён, повторять настройку "
-                    "при следующих запусках не нужно."
-                )
+                self.status = f"{name} подготовлена. Настройки сохранены."
             except Exception as error:
                 self.status = f"Подготовка не завершилась: {error}"
 
