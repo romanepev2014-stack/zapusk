@@ -373,6 +373,7 @@ def build_console_command(game, extra_env=None):
     """EN: -> (cmd, env) to launch a console game. RU: -> (команда, окружение)."""
     rom = game["exe"]
     platform, _serial = detect_rom(rom)
+    platform = game.get("platform") or platform
     env = dict(os.environ)
     env.pop("WINEPREFIX", None)
     if game.get("mangohud") and which("mangohud"):
