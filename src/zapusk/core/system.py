@@ -33,7 +33,7 @@ def detect_host():
     }
 
 
-def install_suggestions(runner="Wine", renderer="Авто", platform_key="windows"):
+def install_suggestions(runner="Wine", renderer="Авто", platform_key="windows", dx_version=11):
     """Return distro-aware commands as suggestions; never execute them."""
     host = detect_host()
     manager = host["manager"]
@@ -66,8 +66,10 @@ def install_suggestions(runner="Wine", renderer="Авто", platform_key="window
                 notes.append("Не удалось распознать пакетный менеджер. Установи Wine и Winetricks вручную.")
         if renderer == "DXVK" and manager == "pacman":
             commands.append("sudo pacman -S --needed dxvk")
-        if renderer == "VKD3D-Proton":
-            notes.append("VKD3D-Proton обычно поставляется вместе с Proton; системная установка зависит от дистрибутива.")
+        if renderer == "VKD3D-Proton" or (dx_version == 12 and renderer == "Авто"):
+            if manager == "pacman":
+                commands.append("sudo pacman -S --needed vkd3d-proton")
+            notes.append("Для DirectX 12 нужен VKD3D-Proton. Если пакет недоступен в репозиториях, выбери Proton: VKD3D-Proton уже входит в него.")
     if runner == "Proton" and not host["found"]["proton"]:
         if host["found"]["flatpak"]:
             commands.append("flatpak install flathub com.valvesoftware.Steam")
