@@ -53,8 +53,14 @@ def _prepare_game(game):
         if platform_key == "x360":
             if not consoles.emu_binary("x360"):
                 raise RuntimeError(
-                    "Xenia не найдена. Сначала установи Xenia и Wine; команда показана в мастере."
+                    "Xenia не найдена. Сначала установи Xenia Canary; подсказка показана в мастере."
                 )
+            from zapusk.core.prefix import install_dxvk, wineboot
+
+            prefix = game_prefix(game)
+            wineboot(prefix, str(log))
+            if not install_dxvk(prefix, str(log)):
+                raise RuntimeError("Не удалось подготовить DXVK для Xenia в выбранном Wine prefix.")
         elif not consoles.emu_binary(platform_key):
             raise RuntimeError(
                 f"{consoles.PLATFORMS[platform_key]['emu']} не установлен. "
