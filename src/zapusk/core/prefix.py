@@ -15,7 +15,6 @@ def prefix_path(slug: str, shared: bool):
     return p
 
 
-
 def game_prefix(game):
     """Return the game's explicit Wine prefix, or its configured default."""
     custom = str(game.get("prefix_path") or "").strip()
