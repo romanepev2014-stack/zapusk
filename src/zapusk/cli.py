@@ -5,7 +5,7 @@ import pathlib
 import sys
 
 from zapusk.core import library, system
-from zapusk.core.prefix import game_prefix, prefix_path
+from zapusk.core.prefix import game_prefix
 from zapusk.core.presets import PRESETS
 from zapusk.core.util import LOGS_DIR, ensure_dirs
 
@@ -128,13 +128,13 @@ def cmd_detect(a):
 
 def cmd_kill(a):
     from zapusk.core.killer import kill_game
-    from zapusk.core.prefix import prefix_path
+    from zapusk.core.prefix import game_prefix
 
     g = library.get(a.name)
     if not g:
         print(f"❌ Игра '{a.name}' не найдена.")
         return 1
-    killed = kill_game(g, prefix_path(g["slug"], g.get("shared_prefix", False)))
+    killed = kill_game(g, game_prefix(g))
     print(
         f"💀 Убито процессов: {len(killed)}"
         if killed
