@@ -15,6 +15,17 @@ def prefix_path(slug: str, shared: bool):
     return p
 
 
+
+def game_prefix(game):
+    """Return the game's explicit Wine prefix, or its configured default."""
+    custom = str(game.get("prefix_path") or "").strip()
+    if custom:
+        path = pathlib.Path(custom).expanduser()
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+    return prefix_path(game["slug"], game.get("shared_prefix", False))
+
+
 def wine_env(prefix: pathlib.Path, extra=None, debug=False):
     env = os.environ.copy()
     env["WINEPREFIX"] = str(prefix)
