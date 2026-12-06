@@ -72,14 +72,25 @@ def install_suggestions(runner="Wine", renderer="Авто", platform_key="window
         if host["found"]["flatpak"]:
             commands.append("flatpak install flathub com.valvesoftware.Steam")
         else:
-            notes.append("Установи Steam из репозитория своего дистрибутива, затем включи Proton в настройках совместимости.")
+            steam_packages = {
+                "pacman": ["steam"],
+                "apt": ["steam-installer"],
+                "dnf": ["steam"],
+                "zypper": ["steam"],
+            }.get(manager)
+            if steam_packages:
+                cmd = distro.pm_install_cmd(manager, steam_packages)
+                if cmd:
+                    commands.append(" ".join(cmd))
+            notes.append("После установки Steam включи Proton в настройках совместимости и установи одну из версий Proton.")
     if platform_key == "ps3":
         commands.append("flatpak install flathub net.rpcs3.RPCS3")
         notes.append("RPCS3 требует официальную прошивку PS3 от Sony.")
     elif platform_key == "ps4":
-        notes.append("shadPS4 экспериментален, поддержка игр ограничена. Установщик нужно выбирать отдельно под систему.")
+        commands.append("flatpak install flathub net.shadps4.shadPS4")
+        notes.append("shadPS4 экспериментален, поддержка игр ограничена. Если Flatpak-пакет недоступен, используй официальный Linux-релиз проекта.")
     elif platform_key == "x360":
-        notes.append("Xenia запускается через Wine; совместимость зависит от конкретной игры.")
+        notes.append("Xenia Canary использует Windows-сборку под Wine. Установи Wine + DXVK; сам эмулятор скачивается отдельно с официальных релизов Xenia Canary.")
     elif platform_key == "xbox_series":
         notes.append("Полноценного публичного эмулятора Xbox Series X|S для запуска игр на ПК нет. Этот режим пока недоступен.")
     return host, commands, notes
