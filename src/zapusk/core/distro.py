@@ -50,6 +50,8 @@ def pm_install_cmd(pm, pkgs):
         return ["sudo", "apk", "add"] + pkgs
     if pm == "xbps":
         return ["sudo", "xbps-install", "-Sy"] + pkgs
+    if pm == "emerge":
+        return ["sudo", "emerge", "--ask=n"] + pkgs
     if pm == "pkg":
         return ["sudo", "pkg", "install", "-y"] + pkgs
     return None

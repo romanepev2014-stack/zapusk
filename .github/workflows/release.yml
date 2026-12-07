@@ -18,7 +18,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install system dependencies for Nuitka & PySide6
+      - name: Install system dependencies for Nuitka & Slint
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -38,7 +38,10 @@ jobs:
           enable-cache: true
 
       - name: Install Python dependencies
-        run: uv sync --frozen
+        run: uv sync
+
+      - name: Validate Slint UI
+        run: uvx slint-compiler -f python -o /tmp/zapusk_ui.py src/zapusk/ui.slint
 
       - name: Cache Nuitka C-compilation
         uses: actions/cache@v4

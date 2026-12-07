@@ -43,7 +43,10 @@ def fix_game(prefix, preset_cfg, log=None, progress=None):
 
     if preset_cfg.get("vkd3d"):
         say("Установка VKD3D-Proton (DX12 -> Vulkan)")
-        install_vkd3d(prefix, log)
+        if not install_vkd3d(prefix, log):
+            raise RuntimeError(
+                "VKD3D-Proton не найден. Установи его для Wine или выбери Proton в мастере."
+            )
 
     verbs = preset_cfg.get("verbs", [])
     if verbs:

@@ -38,6 +38,7 @@
 ## Структура проекта
 
 * `src/zapusk/core/` — основная логика (работа с Wine/Proton, парсинг образов, импорт игр). Не смешивайте её с кодом интерфейса.
-* `src/zapusk/gui.py` — графический интерфейс на PySide6.
+* `src/zapusk/gui.py` — Python-логика интерфейса Slint.
+* `src/zapusk/ui.slint` — разметка и оформление окна Slint.
 * `src/zapusk/cli.py` — консольный интерфейс.
 * `assets/` — иконки и `.desktop`-файл.

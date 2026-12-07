@@ -14,16 +14,15 @@ VENV_BIN     := .venv/bin
 PYTHON       := $(if $(wildcard $(VENV_BIN)/python),$(VENV_BIN)/python,python3)
 
 DIST_NAME    := $(basename $(notdir $(ENTRY))).dist
-# Nuitka also creates $(DIST_NAME)/$(APP_NAME)/ for package data, so the
-# standalone executable keeps its .bin suffix to avoid a name collision.
 BIN_PATH     := $(BUILD_DIR)/$(DIST_NAME)/$(APP_NAME).bin
 ONEFILE_PATH := $(BUILD_DIR)/$(APP_NAME)
 
 NUITKA_FLAGS = \
 	--standalone \
-	--enable-plugin=pyside6 \
 	--include-package=zapusk \
 	--include-package-data=zapusk \
+	--include-package=slint \
+	--include-data-files=src/zapusk/ui.slint=zapusk/ui.slint \
 	--output-dir=$(BUILD_DIR) \
 	--assume-yes-for-downloads
 

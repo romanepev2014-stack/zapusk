@@ -2,14 +2,59 @@
 import os
 import pathlib
 
-from zapusk.core.prefix import prefix_path, wine_env
+from zapusk.core.prefix import game_prefix, wine_env
 from zapusk.core.util import LOGS_DIR, run_detached, which
+
+
+def find_proton():
+    """Find an installed Steam Proton compatibility tool."""
+    home = pathlib.Path.home()
+    patterns = (
+        ".steam/steam/steamapps/common/Proton*/proton",
+        ".local/share/Steam/steamapps/common/Proton*/proton",
+        ".steam/root/compatibilitytools.d/*/proton",
+        ".var/app/com.valvesoftware.Steam/.steam/steam/steamapps/common/Proton*/proton",
+    )
+    candidates = []
+    for pattern in patterns:
+        candidates.extend(home.glob(pattern))
+    valid = [path for path in candidates if path.is_file()]
+    return str(sorted(valid, key=lambda path: path.parent.name)[-1]) if valid else None
+
+
+def proton_env(game, prefix):
+    env = os.environ.copy()
+    steam_paths = (
+        pathlib.Path.home() / ".steam/steam",
+        pathlib.Path.home() / ".local/share/Steam",
+        pathlib.Path.home() / ".var/app/com.valvesoftware.Steam/.steam/steam",
+    )
+    steam_root = next((path for path in steam_paths if path.exists()), steam_paths[0])
+    env["STEAM_COMPAT_DATA_PATH"] = str(prefix)
+    env["STEAM_COMPAT_CLIENT_INSTALL_PATH"] = str(steam_root)
+    env["STEAM_COMPAT_APP_ID"] = str(game.get("steam_appid") or "0")
+    renderer = game.get("renderer", "Авто")
+    if renderer == "WineD3D":
+        env["PROTON_USE_WINED3D"] = "1"
+    elif renderer == "DXVK":
+        env["PROTON_USE_DXVK"] = "1"
+    elif renderer == "VKD3D-Proton":
+        env["PROTON_USE_VKD3D"] = "1"
+    env.pop("WINEPREFIX", None)
+    return env
 
 
 def build_command(game):
     """Собрать команду запуска: [gamemoderun] [mangohud] wine game.exe args"""
     exe = game["exe"]
     args = game.get("args", "")
+    if game.get("runner") == "proton":
+        proton = find_proton()
+        if not proton:
+            raise RuntimeError(
+                "Proton не найден. Установи Steam и Proton, затем нажми «Проверить систему». "
+            )
+        return [proton, "run", exe] + (args.split() if args else [])
     # EN: Java games (Minecraft etc.) run natively — no wine needed.
     # RU: Java-игры (Minecraft и т.д.) идут нативно — wine не нужен.
     if exe.lower().endswith(".jar"):
@@ -46,7 +91,10 @@ def build_command(game):
 
 
 def build_env(game, prefix, extra_env=None):
-    env = wine_env(prefix, debug=game.get("debug", False))
+    if game.get("runner") == "proton":
+        env = proton_env(game, prefix)
+    else:
+        env = wine_env(prefix, debug=game.get("debug", False))
     if game.get("dxvk_hud"):
         env["DXVK_HUD"] = "compiler,fps"
     env["DXVK_STATE_CACHE"] = "1"
@@ -89,7 +137,7 @@ def launch(game, extra_env=None, want_pid=False):
             cmd = ["gamemoderun"] + cmd
         p = run_detached(cmd, env=env, cwd=game.get("workdir") or None, log=str(log))
         return (log, p.pid) if want_pid else log
-    prefix = prefix_path(slug, game.get("shared_prefix", False))
+    prefix = game_prefix(game)
     env = build_env(game, prefix, extra_env)
     p = run_detached(cmd, env=env, cwd=game.get("workdir") or None, log=str(log))
     return (log, p.pid) if want_pid else log
