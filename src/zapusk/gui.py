@@ -5,6 +5,9 @@ import asyncio
 import json
 import os
 import pathlib
+import shutil
+import subprocess
+import sys
 
 import slint
 
@@ -16,6 +19,7 @@ from zapusk.core.util import DATA_DIR, LOGS_DIR, ensure_dirs
 
 UI_FILE = pathlib.Path(__file__).with_name("ui.slint")
 THEMES = (
+    "Windows 11",
     "Cyber",
     "Matrix",
     "Sunset",
@@ -122,7 +126,7 @@ def run_gui():
             super().__init__()
             self.games = slint.ListModel([])
             self.browser_items = slint.ListModel([])
-            self.theme = _config().get("theme", "Cyber")
+            self.theme = _config().get("theme", "Windows 11")
             if self.theme not in THEMES:
                 self.theme = "Cyber"
             self.browser_path = str(pathlib.Path.home())
@@ -243,6 +247,35 @@ def run_gui():
             lines.extend(notes)
             self.install_command = "\n".join(lines)
             self.status = "Проверка завершена. Команды показаны в окне добавления."
+
+        @slint.callback
+        def copy_install_command(self):
+            command_text = str(self.install_command or "").strip()
+            if not command_text:
+                self.status = "Сначала сформируй команды кнопкой «Проверить систему»."
+                return
+            try:
+                if sys.platform == "win32":
+                    subprocess.run(
+                        ["clip"], input=command_text, text=True, check=True
+                    )
+                elif sys.platform == "darwin":
+                    subprocess.run(
+                        ["pbcopy"], input=command_text, text=True, check=True
+                    )
+                else:
+                    clipboard = shutil.which("wl-copy") or shutil.which("xclip")
+                    if not clipboard:
+                        raise RuntimeError(
+                            "Не найден wl-copy или xclip. Установи wl-clipboard либо xclip."
+                        )
+                    args = [clipboard] if clipboard.endswith("wl-copy") else [
+                        clipboard, "-selection", "clipboard"
+                    ]
+                    subprocess.run(args, input=command_text, text=True, check=True)
+                self.status = "Команды скопированы в буфер обмена."
+            except (OSError, subprocess.SubprocessError, RuntimeError) as error:
+                self.status = f"Не удалось скопировать команды: {error}"
 
         @slint.callback
         def browse_exe(self):
