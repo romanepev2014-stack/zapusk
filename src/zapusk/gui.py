@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import sys
 
+os.environ.setdefault("SLINT_STYLE", "fluent-light")
+
 import slint
 
 from zapusk.core import library
