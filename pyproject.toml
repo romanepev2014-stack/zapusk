@@ -1,6 +1,6 @@
 [project]
 name = "zapusk"
-version = "3.2.0"
+version = "3.3.0"
 description = "Lightweight Slint game launcher for Linux and FreeBSD"
 readme = "README.md"
 authors = [
