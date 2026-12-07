@@ -468,10 +468,19 @@ export component MainWindow inherits Window {
                     font-size: 10px;
                     wrap: word-wrap;
                 }
-                Rectangle { }
+                Text {
+                    text: root.status;
+                    color: root.ink;
+                    font-size: 11px;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 6px; }
                 HorizontalLayout {
                     Rectangle { }
-                    Button { text: "Добавить игру и сохранить профиль"; clicked => { root.add-game(); } }
+                    Button {
+                        text: "Добавить игру и сохранить профиль";
+                        clicked => { root.add-game(); }
+                    }
                 }
             }
         }
