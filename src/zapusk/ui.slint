@@ -20,7 +20,7 @@ export component MainWindow inherits Window {
 
     in-out property<[GameItem]> games: [];
     in-out property<[BrowserItem]> browser-items: [];
-    in-out property<string> theme: "Cyber";
+    in-out property<string> theme: "Windows 11";
     in-out property<string> game-name: "";
     in-out property<string> game-exe: "";
     in-out property<string> game-prefix: "";
@@ -40,6 +40,7 @@ export component MainWindow inherits Window {
     callback open-add();
     callback close-add();
     callback inspect-system();
+    callback copy-install-command();
     callback browse-exe();
     callback launch-game();
     callback prepare-game();
@@ -52,20 +53,22 @@ export component MainWindow inherits Window {
     callback browser-open-item(string);
     callback browser-close();
 
+    property<bool> win11: root.theme == "Windows 11";
     property<bool> classic: root.theme == "Windows 95";
     property<bool> xp: root.theme == "Windows XP";
     property<bool> rust: root.theme == "Rust";
-    property<color> ink: classic ? #171717 : xp ? #102d59 : rust ? #f8e9d8 : #f7f5ff;
-    property<color> muted: classic ? #454545 : xp ? #31558a : rust ? #d8b69b : #c2c6dc;
-    property<color> panel: classic ? #d4d0c8 : xp ? #dce8fa : rust ? #38251fdd : #ffffff12;
-    property<color> panel-border: classic ? #ffffff : xp ? #6d9ce0 : rust ? #b87950 : #ffffff35;
-    property<color> field: classic ? #ffffff : xp ? #f5f8ff : rust ? #241a17 : #090d18aa;
-    property<color> accent: classic ? #000080 : xp ? #1766c5 : rust ? #d07843 : root.theme == "Matrix" ? #62e99a : root.theme == "Sunset" ? #ff986f : root.theme == "Sakura" ? #ff9dcc : root.theme == "Xbox 360" ? #a4e85d : #8ea8ff;
+    property<color> ink: win11 ? #20242b : classic ? #171717 : xp ? #102d59 : rust ? #f8e9d8 : #f7f5ff;
+    property<color> muted: win11 ? #596575 : classic ? #454545 : xp ? #31558a : rust ? #d8b69b : #c2c6dc;
+    property<color> panel: win11 ? #e8eef7d9 : classic ? #d4d0c8 : xp ? #dce8fa : rust ? #38251fdd : #ffffff12;
+    property<color> panel-border: win11 ? #ffffff : classic ? #ffffff : xp ? #6d9ce0 : rust ? #b87950 : #ffffff35;
+    property<color> field: win11 ? #f8faffdd : classic ? #ffffff : xp ? #f5f8ff : rust ? #241a17 : #090d18aa;
+    property<color> accent: win11 ? #416fba : classic ? #000080 : xp ? #1766c5 : rust ? #d07843 : root.theme == "Matrix" ? #62e99a : root.theme == "Sunset" ? #ff986f : root.theme == "Sakura" ? #ff9dcc : root.theme == "Xbox 360" ? #a4e85d : #8ea8ff;
 
     Rectangle {
         width: 100%;
         height: 100%;
-        background: root.classic ? #008080 :
+        background: root.win11 ? @linear-gradient(135deg, #eaf1fa 0%, #dce8f6 48%, #f5f7fb 100%) :
+            root.classic ? #008080 :
             root.xp ? @linear-gradient(135deg, #0756b8 0%, #2b8de1 55%, #66b9f4 100%) :
             root.rust ? @linear-gradient(135deg, #1d100d 0%, #57301f 48%, #a34f2c 100%) :
             root.theme == "Matrix" ? @linear-gradient(135deg, #031b13 0%, #087448 52%, #16a56a 100%) :
@@ -107,7 +110,7 @@ export component MainWindow inherits Window {
 
         Rectangle {
             height: 76px;
-            background: root.classic ? #d4d0c8 : root.xp ? #dce8fa : root.rust ? #3c281fdd : #ffffff16;
+            background: root.win11 ? #f7faffc9 : root.classic ? #d4d0c8 : root.xp ? #dce8fa : root.rust ? #3c281fdd : #ffffff16;
             border-radius: root.classic ? 0px : 18px;
             border-width: 1px;
             border-color: root.panel-border;
@@ -157,8 +160,8 @@ export component MainWindow inherits Window {
                     for game in root.games: Rectangle {
                         height: 68px;
                         background: root.selected-game == game.name ?
-                            (root.classic ? #b7b2a8 : root.xp ? #b9d4fa : root.rust ? #70432e : #ffffff25) :
-                            (root.classic ? #eeeeee : root.xp ? #edf4ff : root.rust ? #241a17aa : #070b1488);
+                            (root.win11 ? #d9e7f8 : root.classic ? #b7b2a8 : root.xp ? #b9d4fa : root.rust ? #70432e : #ffffff25) :
+                            (root.win11 ? #f8faffb8 : root.classic ? #eeeeee : root.xp ? #edf4ff : root.rust ? #241a17aa : #070b1488);
                         border-radius: root.classic ? 0px : 12px;
                         border-width: root.selected-game == game.name ? 1px : 0px;
                         border-color: root.accent;
@@ -232,6 +235,13 @@ export component MainWindow inherits Window {
                         for t in ["Xbox 360", "Rust", "Windows XP", "Windows 95"]: Button {
                             text: t;
                             clicked => { root.set-theme(t); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Button {
+                            text: "Windows 11";
+                            clicked => { root.set-theme("Windows 11"); }
                         }
                     }
                     Rectangle { }
@@ -338,7 +348,7 @@ export component MainWindow inherits Window {
             y: 24px;
             width: parent.width - 110px;
             height: parent.height - 48px;
-            background: root.classic ? #d4d0c8 : root.xp ? #eaf2ff : root.rust ? #2b1d18 : #171d2df5;
+            background: root.win11 ? #edf3fbef : root.classic ? #d4d0c8 : root.xp ? #eaf2ff : root.rust ? #2b1d18 : #171d2df5;
             border-radius: root.classic ? 0px : 20px;
             border-width: 1px;
             border-color: root.panel-border;
@@ -425,24 +435,31 @@ export component MainWindow inherits Window {
                     Rectangle { }
                     Button { text: "Проверить систему"; clicked => { root.inspect-system(); } }
                 }
-                Rectangle {
+                HorizontalLayout {
                     height: 116px;
-                    background: root.field;
-                    border-radius: 8px;
-                    border-width: 1px;
-                    border-color: root.panel-border;
-                    Flickable {
-                        width: 100%;
-                        height: 100%;
-                        VerticalLayout {
-                            padding: 10px;
-                            Text {
-                                text: root.install-command;
-                                color: root.ink;
-                                font-size: 11px;
-                                wrap: word-wrap;
+                    spacing: 8px;
+                    Rectangle {
+                        background: root.field;
+                        border-radius: 10px;
+                        border-width: 1px;
+                        border-color: root.panel-border;
+                        Flickable {
+                            width: 100%;
+                            height: 100%;
+                            VerticalLayout {
+                                padding: 10px;
+                                Text {
+                                    text: root.install-command;
+                                    color: root.ink;
+                                    font-size: 11px;
+                                    wrap: word-wrap;
+                                }
                             }
                         }
+                    }
+                    Button {
+                        text: "Копировать";
+                        clicked => { root.copy-install-command(); }
                     }
                 }
                 Text {
@@ -471,7 +488,7 @@ export component MainWindow inherits Window {
             y: 60px;
             width: parent.width - 200px;
             height: parent.height - 120px;
-            background: root.classic ? #d4d0c8 : root.xp ? #eaf2ff : root.rust ? #2b1d18 : #171d2ddd;
+            background: root.win11 ? #edf3fbef : root.classic ? #d4d0c8 : root.xp ? #eaf2ff : root.rust ? #2b1d18 : #171d2ddd;
             border-radius: root.classic ? 0px : 18px;
             border-width: 1px;
             border-color: root.panel-border;
